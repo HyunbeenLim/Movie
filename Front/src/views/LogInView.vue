@@ -10,10 +10,10 @@
             type="text"
             id="username"
             v-model.trim="username"
-            :class="['form-control', 'form-control-lg', { 'is-invalid': !username }]"
+            :class="['form-control', 'form-control-lg', { 'is-invalid': submitted && !username }]"
             placeholder="아이디를 입력해주세요"
           />
-          <div v-if="!username" class="invalid-feedback">아이디를 입력해주세요.</div>
+          <div v-if="submitted && !username" class="invalid-feedback">아이디를 입력해주세요.</div>
         </div>
         <!-- Password -->
         <div class="mb-4">
@@ -22,10 +22,10 @@
             type="password"
             id="password"
             v-model.trim="password"
-            :class="['form-control', 'form-control-lg', { 'is-invalid': !password }]"
+            :class="['form-control', 'form-control-lg', { 'is-invalid': submitted && !password }]"
             placeholder="비밀번호를 입력해주세요"
           />
-          <div v-if="!password" class="invalid-feedback">비밀번호를 입력해주세요.</div>
+          <div v-if="submitted && !password" class="invalid-feedback">비밀번호를 입력해주세요.</div>
         </div>
         <!-- Submit Button -->
         <button type="submit" class="btn btn-dark btn-lg w-100">Log In</button>
@@ -41,8 +41,10 @@ import { useMovieStore } from "@/stores/counter";
 const store = useMovieStore();
 const username = ref("");
 const password = ref("");
+const submitted = ref(false);
 
 const logIn = () => {
+  submitted.value = true;
   if (!username.value || !password.value) {
     console.log("입력값 확인 필요");
     return;

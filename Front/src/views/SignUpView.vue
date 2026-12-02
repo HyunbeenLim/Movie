@@ -10,10 +10,10 @@
             type="text"
             id="username"
             v-model.trim="username"
-            :class="['form-control', 'form-control-lg', { 'is-invalid': !username }]"
+            :class="['form-control', 'form-control-lg', { 'is-invalid': submitted && !username }]"
             placeholder="아이디를 입력해주세요"
           />
-          <div v-if="!username" class="invalid-feedback">아이디를 입력해주세요.</div>
+          <div v-if="submitted && !username" class="invalid-feedback">아이디를 입력해주세요.</div>
         </div>
         <!-- Email -->
         <div class="mb-4">
@@ -22,10 +22,10 @@
             type="email"
             id="email"
             v-model.trim="email"
-            :class="['form-control', 'form-control-lg', { 'is-invalid': !email }]"
+            :class="['form-control', 'form-control-lg', { 'is-invalid': submitted && !email }]"
             placeholder="이메일을 입력해주세요"
           />
-          <div v-if="!email" class="invalid-feedback">이메일을 입력해주세요.</div>
+          <div v-if="submitted && !email" class="invalid-feedback">이메일을 입력해주세요.</div>
         </div>
         <!-- Password -->
         <div class="mb-4">
@@ -34,10 +34,10 @@
             type="password"
             id="password1"
             v-model.trim="password1"
-            :class="['form-control', 'form-control-lg', { 'is-invalid': !password1 }]"
+            :class="['form-control', 'form-control-lg', { 'is-invalid': submitted && !password1 }]"
             placeholder="비밀번호를 입력해주세요"
           />
-          <div v-if="!password1" class="invalid-feedback">비밀번호를 입력해주세요.</div>
+          <div v-if="submitted && !password1" class="invalid-feedback">비밀번호를 입력해주세요.</div>
         </div>
         <!-- Confirm Password -->
         <div class="mb-4">
@@ -47,11 +47,11 @@
             id="password2"
             v-model.trim="password2"
             :class="
-              ['form-control', 'form-control-lg', { 'is-invalid': password1 !== password2 || !password2 }]
+              ['form-control', 'form-control-lg', { 'is-invalid': submitted && (password1 !== password2 || !password2) }]
             "
             placeholder="비밀번호를 다시 입력해주세요"
           />
-          <div v-if="password1 !== password2 || !password2" class="invalid-feedback">
+          <div v-if="submitted && (password1 !== password2 || !password2)" class="invalid-feedback">
             비밀번호가 일치하지 않습니다.
           </div>
         </div>
@@ -63,10 +63,10 @@
             id="nickname"
             v-model.trim="nickname"
             :class="
-              ['form-control', 'form-control-lg', { 'is-invalid': !nickname }]"
+              ['form-control', 'form-control-lg', { 'is-invalid': submitted && !nickname }]"
             placeholder="닉네임을 입력해주세요"
           />
-          <div v-if="!nickname" class="invalid-feedback">닉네임을 입력해주세요.</div>
+          <div v-if="submitted && !nickname" class="invalid-feedback">닉네임을 입력해주세요.</div>
         </div>
         <!-- Submit Button -->
         <button type="submit" class="btn btn-dark btn-lg w-100">회원가입</button>
@@ -85,8 +85,10 @@ const email = ref("");
 const password1 = ref("");
 const password2 = ref("");
 const nickname = ref("");
+const submitted = ref(false);
 
 const signUp = () => {
+  submitted.value = true;
   if (!username.value || !email.value || !password1.value || password1.value !== password2.value || !nickname.value) {
     console.log("입력값 확인 필요");
     return;
