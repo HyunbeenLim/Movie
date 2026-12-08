@@ -1,0 +1,57 @@
+import json
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+import numpy as np
+import pandas as pd
+from django.conf import settings
+from django.core.management.base import BaseCommand
+
+from movies.models import UserMovieLike
+from movies.recommender_system import df2triplet, lda, make_id
+
+
+class Command(BaseCommand):
+    help = "전체 영화 평가로 LDA를 학습하고 영화별 토픽 분포를 저장합니다."
+
+    def handle(self, *args, **options):
+        base_dir = Path(settings.BASE_DIR)
+        fixture_path = base_dir / "movies" / "fixtures" / "sentiment.json"
+
+        with fixture_path.open(encoding="utf-8") as file:
+            ratings = json.load(file)
+
+        ratings.extend(
+            {
+                "movie_id": movie_id,
+                "user_name": f"site:{user_id}",
+                "like": like,
+            }
+            for movie_id, user_id, like in UserMovieLike.objects.values_list(
+                "movie_id", "user_id", "like"
+            )
+        )
+
+        triplet = df2triplet(make_id(pd.DataFrame(ratings)))
+        model = lda(triplet, 5)
+        movie_ids = (
+            triplet["movie_info"]
+            .sort_values("movie_mapping")["movie_id"]
+            .to_numpy(dtype=np.int64)
+        )
+
+        model_path = base_dir / "movie_model.npz"
+
+        # 저장이 끝난 파일을 교체해서 추천 API가 쓰는 중인 파일을 읽지 않게 합니다.
+        with NamedTemporaryFile(dir=base_dir, suffix=".npz", delete=False) as file:
+            temp_path = Path(file.name)
+
+        try:
+            np.savez(temp_path, beta=np.asarray(model["beta"]), movie_ids=movie_ids)
+            temp_path.replace(model_path)
+        finally:
+            temp_path.unlink(missing_ok=True)
+
+        self.stdout.write(
+            self.style.SUCCESS(f"영화 {len(movie_ids)}편의 모델 저장 완료")
+        )

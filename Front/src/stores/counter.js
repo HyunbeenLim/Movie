@@ -408,7 +408,13 @@ const getRecommendations = async function () {
     const count = data.like_unlike_count;
     like_unlike_total.value = count;
 
-    if (count < 10 || recommendationRequest?.token === token) return;
+    if (count < 10) {
+      recommendationsIds.value = null;
+      lastRecommendationCount.value = 0;
+      return;
+    }
+
+    if (recommendationRequest?.token === token) return;
 
     const hasRecommendations = recommendationsIds.value?.length > 0;
     if (hasRecommendations && count - lastRecommendationCount.value < 10) return;

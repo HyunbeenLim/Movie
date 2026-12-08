@@ -338,3 +338,28 @@ def lda(triplet, n_topic, max_iterations=1000, eps=1e-5):
         'ELBO': LB_new,
         'iter':iteration
     }
+
+###### 미리 학습된 beta 활용 ######
+def infer_user_theta(beta, liked_columns, max_iterations=100, tol=1e-6):
+    n_topics = beta.shape[0]
+    alpha = np.full(n_topics, 0.1)
+
+    if not len(liked_columns):
+        return alpha / alpha.sum()
+
+    log_beta = np.log(np.maximum(beta[:, liked_columns].T, 1e-12))
+    gamma = alpha + len(liked_columns) / n_topics
+
+    for _ in range(max_iterations):
+        log_phi = log_beta + digamma(gamma)
+        log_phi -= log_phi.max(axis=1, keepdims=True)
+        phi = np.exp(log_phi)
+        phi /= phi.sum(axis=1, keepdims=True)
+
+        next_gamma = alpha + phi.sum(axis=0)
+        if np.max(np.abs(next_gamma - gamma)) < tol:
+            gamma = next_gamma
+            break
+        gamma = next_gamma
+
+    return gamma / gamma.sum()

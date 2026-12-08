@@ -1,9 +1,11 @@
 @font-face {
-  font-family: 'NanumSquareRound';
-  src: url('@/assets/fonts/NanumSquareRoundR.ttf') format('truetype');
+  font-family: 'MaruBuri';
+  src: url('./fonts/MaruBuri-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
 }
 
 body {
-  font-family: 'NanumSquareRound';
+  font-family: 'MaruBuri', serif;
 }
 

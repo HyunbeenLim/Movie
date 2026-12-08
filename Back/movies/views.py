@@ -12,7 +12,8 @@ from django.contrib.auth import get_user_model
 import numpy as np
 import pandas as pd
 from scipy.special import digamma, polygamma
-from .recommender_system import safe_log, logsumexp, safe_tri, psi_vec, vector_int_sum, vector_int_prod, vector_sum, vector_diff, vector_prod, make_id, df2triplet, get_top_indices, find_user, recommend, lda 
+from .recommender_system import safe_log, logsumexp, safe_tri, psi_vec, vector_int_sum, vector_int_prod, vector_sum, vector_diff, vector_prod, make_id, df2triplet, get_top_indices, find_user, recommend, lda, infer_user_theta 
+from pathlib import Path
 import json
 ## 사용자 데이터 가져오기
 from django.contrib.auth import get_user_model
@@ -227,41 +228,37 @@ def user_reviews(request, user_id):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def make_recommendations(request):
-    
-    file_path = os.path.join(settings.BASE_DIR, 'movies', 'fixtures', 'sentiment.json')
-    # Json 파일 불러오기
-    with open(file_path, 'rb') as f:
-        dummy_data = json.load(f)
-    
-    # User 데이터베이스 불러오기
-    User = get_user_model()
-    
-    # 현재 로그인한 유저
-    user = request.user
-    
-    # 좋아요, 싫어요 데이터 가져오기
-    user_movie_likes = UserMovieLike.objects.all()
-    db_data = [
-        {
-            'movie_id': like_entry.movie_id,
-            'user_name': User.objects.get(id=like_entry.user_id).username,  # user_id를 user_name으로 변환
-            'like': like_entry.like
-        }
-        for like_entry in user_movie_likes
-    ]
-    
-    # 더미데이터랑 합치기
-    combined = dummy_data + db_data
-    
-    # 추천
-    df = pd.DataFrame(combined)
-    id_dict = make_id(df)
-    triplet = df2triplet(id_dict)
-    result = lda(triplet, 5)
-    
-    recommendations = recommend(result, triplet, 10, user.username)
-    
-    return JsonResponse({'recommendations': recommendations})
+    model_path = Path(settings.BASE_DIR) / "movie_model.npz"
+
+    try:
+        with np.load(model_path, allow_pickle=False) as model:
+            beta = model["beta"]
+            movie_ids = model["movie_ids"]
+    except FileNotFoundError:
+        return Response(
+            {"detail": "추천 모델을 준비 중입니다."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+
+    ratings = list(
+        UserMovieLike.objects.filter(user=request.user)
+        .values_list("movie_id", "like")
+    )
+    rated_ids = {movie_id for movie_id, _ in ratings}
+    liked_ids = {movie_id for movie_id, like in ratings if like == 1}
+
+    liked_columns = np.flatnonzero(np.isin(movie_ids, list(liked_ids)))
+    theta = infer_user_theta(beta, liked_columns)
+
+    scores = theta @ beta
+    ranked_columns = np.argsort(-scores, kind="stable")
+    recommendations = [
+        int(movie_ids[column])
+        for column in ranked_columns
+        if movie_ids[column] not in rated_ids
+    ][:10]
+
+    return JsonResponse({"recommendations": recommendations})
     
 
 @api_view(['DELETE'])
