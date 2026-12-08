@@ -93,62 +93,35 @@ def vector_prod(v1, v2):
 
 # Lower Bound 계산
 def computeLB(alpha, eta, phi, gamma, lamb, M, k, V):
-    N = len(phi) // k
+    # 평가 × 토픽, 사용자 × 토픽, 토픽 × 영화 형태로 변환
+    phi = np.asarray(phi).reshape(-1, k)
+    gamma = np.asarray(gamma).reshape(M, k)
+    lamb = np.asarray(lamb).reshape(k, V)
 
-    gam_frac = [0] * k
-    psi_gam_frac = [0] * k
-    phi_gam_frac = [0] * k
+    # 기존 코드처럼 gamma가 모두 0인 사용자는 계산에서 제외
+    gamma = gamma[np.any(gamma != 0, axis=1)]
 
-    term1 = 0
-    entropy_theta = 0
-    phi_gam_term = 0
+    def expected_log(values, axis):
+        return (
+            digamma(np.maximum(values, 1e-10))
+            - digamma(values.sum(axis=axis, keepdims=True))
+        )
 
-    for d in range(M):
-        gam_frac = gamma[(d*k):((d+1)*k)]
+    user_log = expected_log(gamma, axis=1)
+    topic_log = expected_log(lamb, axis=1)
+    movie_log = expected_log(lamb, axis=0)
 
-        if all(value == 0 for value in gam_frac):
-            continue
-        
-        psi_gam_frac = psi_vec(gam_frac)
+    user_term = np.sum((np.asarray(alpha) - gamma) * user_log)
+    topic_term = np.sum((np.asarray(eta) - lamb) * topic_log)
 
-        term1 += sum(vector_prod(vector_int_sum(alpha, -1), psi_gam_frac))
-        entropy_theta += sum(vector_prod(vector_int_sum(gam_frac, -1), psi_gam_frac))
+    # 전체 평가의 토픽별 합과 로그 항을 한 번만 계산
+    phi_by_topic = phi.sum(axis=0)
+    phi_log_sum = np.sum(phi * np.log(np.maximum(phi, 1e-10)))
 
-        for n in range(N):
-            phi_gam_frac = phi[(n*k):((n+1)*k)]
-            phi_gam_term += sum(vector_prod(phi_gam_frac, vector_diff(psi_gam_frac, safe_log(phi_gam_frac)))      )
+    phi_user_term = phi_by_topic @ user_log.sum(axis=0) - len(gamma) * phi_log_sum
+    phi_movie_term = phi_by_topic @ movie_log.sum(axis=1)
 
-    term2 = 0
-    entropy_beta = 0
-
-    lambda_frac = [0] * V
-    psi_lam_frac = [0] * V
-
-    for i in range(k):
-        lambda_frac = lamb[(i*V):((i+1)*V)]
-        psi_lam_frac = psi_vec(lambda_frac)
-
-        term2 += sum(vector_prod(vector_int_sum(eta, -1), psi_lam_frac))
-        entropy_beta += sum(vector_prod(vector_int_sum(lambda_frac, -1), psi_lam_frac))
-
-    phi_lam_term = 0
-
-    lambda_t = [0] * k
-    psi_lam = [0] * k
-    phi_lam_frac = [0] * k
-
-    for j in range(V):
-        for i in range(k):
-            lambda_t[i] = lamb[i*V+j]
-        psi_lam = psi_vec(lambda_t)
-
-        for n in range(N):
-            phi_lam_frac = phi[(n*k):((n+1)*k)]
-            phi_lam_term += sum(vector_prod(phi_lam_frac, psi_lam))
-    
-    lb = term1 + term2 + phi_gam_term + phi_lam_term - entropy_theta - entropy_beta
-
-    return lb
+    return user_term + topic_term + phi_user_term + phi_movie_term
 
 ######################## 데이터 변환 ########################
 

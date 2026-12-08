@@ -204,6 +204,7 @@ const logout = function() {
     movies.value = []; // 영화 목록 초기화
     recommendationsIds.value = null; // 협업 필터링 영화 목록 초기화
     like_unlike_total.value = 0
+    lastRecommendationCount.value = 0;
     getMovies()
     console.log('로그아웃 성공')
     router.push({name: 'home'})
@@ -238,6 +239,7 @@ const movieLike = function (movieId, preference) {
           movie.is_liked = isLike;
           movie.is_disliked = isDislike;
         }
+        getRecommendations();
     })
     .catch(err => {
       console.log(err)
@@ -391,59 +393,43 @@ const topGenreId = computed(() => {
 // 협업필터링 추천리스트
 const recommendationsIds = ref(null)
 const like_unlike_total = ref(0)
-const getRecommendations = function () {
-  if (!isLogin.value) return
-  // 좋아요/싫어요 count 요청
-  axios({
-    method: 'get',
-    url: `${API_URL}movies/liked/count/`,
-    headers: { Authorization: `Token ${Token.value}` }
-  })
-    .then(res => {
-      const newTotal = res.data['like_unlike_count'];
-      console.log('좋아요/싫어요 count 가져오기 성공:', newTotal);
-      
-      // 이전 total과 비교하여 협업필터링 요청 여부 결정
-      const flag = 
-        // 처음으로 10개 이상이 된 경우
-        (like_unlike_total.value < 10 && newTotal >= 10) ||
-        // 이전 카운트값보다 10개 차이나는 경우
-        (newTotal - like_unlike_total.value >= 10);
-      
-      like_unlike_total.value = newTotal;
+const lastRecommendationCount = ref(0);
+let recommendationRequest = null;
+const getRecommendations = async function () {
+  const token = Token.value;
+  if (!token) return;
 
-      // 10개 미만이면 요청하지 않음
-      if (newTotal < 10) return;
+  const headers = { Authorization: `Token ${token}` };
 
-      // 협업필터링 요청 조건 확인
-      if (flag) {
-        // 협업필터링 추천 요청
-        console.log('협업필터링 요청 시작!!');
-        axios({
-          method: 'get',
-          url: `${API_URL}movies/recommendations/`,
-          headers: { Authorization: `Token ${Token.value}` }
-        })
-          .then(res => {
-            const newRecommendations = res.data['recommendations'];
-            // 이전 추천 목록과 같은지 확인
-            if (JSON.stringify(recommendationsIds.value) !== JSON.stringify(newRecommendations)) {
-              console.log('협업필터링 가져오기 성공');
-              console.log(newRecommendations);
-              recommendationsIds.value = newRecommendations;
-            } else {
-              console.log('이전 추천 목록과 동일하여 업데이트하지 않음');
-            }
-          })
-          .catch(err => {
-            console.log('협업필터링 실패사유:', err);
-          });
+  try {
+    const { data } = await axios.get(`${API_URL}movies/liked/count/`, { headers });
+    if (Token.value !== token) return;
+
+    const count = data.like_unlike_count;
+    like_unlike_total.value = count;
+
+    if (count < 10 || recommendationRequest?.token === token) return;
+
+    const hasRecommendations = recommendationsIds.value?.length > 0;
+    if (hasRecommendations && count - lastRecommendationCount.value < 10) return;
+
+    const request = { token };
+    recommendationRequest = request;
+
+    try {
+      const { data } = await axios.get(`${API_URL}movies/recommendations/`, { headers });
+      if (Token.value !== token) return;
+
+      recommendationsIds.value = data.recommendations;
+      lastRecommendationCount.value = count;
+    } finally {
+      if (recommendationRequest === request) {
+        recommendationRequest = null;
       }
-    })
-    .catch(err => {
-      console.log('좋아요/싫어요 count 가져오기 실패:', err);
-      like_unlike_total.value = 0;
-    });
+    }
+  } catch (error) {
+    console.error('추천을 불러오지 못했습니다.', error);
+  }
 };
 
   return { 
@@ -455,6 +441,6 @@ const getRecommendations = function () {
     fetchLikedMovies,searchMovieIds, getSearchMovies,updateReview,
     userEmail, fetchUserInfo, fetchOtherInfo, userData, updateUserInfo,
     getLikedGenreCount, topGenreId, getRecommendations,
-    like_unlike_total, genreCountList, recommendationsIds, userNickname,
+    like_unlike_total, genreCountList, recommendationsIds, userNickname, lastRecommendationCount,
    }
 },{persist: true,},)
