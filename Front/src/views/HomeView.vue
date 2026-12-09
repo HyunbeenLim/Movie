@@ -1,9 +1,9 @@
 <template>
   <div class="home-background">
     <main class="container movie-home">
+      <h2 v-if="featuredMovie" class="featured-section-title">최신 개봉작</h2>
       <section v-if="featuredMovie" class="featured" aria-label="최신작 소개">
         <div class="featured-copy">
-          <p class="featured-label">최신 개봉작</p>
           <h1>{{ featuredMovie.title }}</h1>
           <p class="featured-date">{{ featuredMovie.released_date }} 개봉</p>
           <p v-if="featuredMovie.overview" class="featured-overview">
@@ -84,8 +84,70 @@
           <p v-else role="status">취향에 맞는 영화를 찾는 중이에요.</p>
         </div>
       </section>
+      <details ref="modelGuide" class="model-guide">
+        <summary>
+          <span>추천 모델 살펴보기</span>
+          <span class="summary-chevron" aria-hidden="true"></span>
+        </summary>
 
+        <ol class="model-steps" role="list">
+          <li>
+            <h3>01. 영화 평가를 학습 데이터로</h3>
+            <p>
+              사이트에 평가가 쌓이기 전에도 추천할 수 있도록 영화 평점과 리뷰를
+              수집했어요. 개별 평점은 긍정과 부정으로 나누고, 평점이 없는 리뷰는
+              감성분석으로 분류해 학습에 사용했어요.
+            </p>
+            
+          </li>
+
+          <li>
+            <h3>02. LDA로 취향의 패턴 찾기</h3>
+            <p>
+              LDA 기반 추천 모델을 Python으로 구현했어요.
+              여러 사용자의 평가에서 함께 선호되는 영화의 패턴을
+              찾아, 어떤 영화들이 비슷한 취향에 속하는지 학습해요.
+            </p>
+          
+          </li>
+
+          <li>
+            <h3>03. 내 평가로 추천 목록 만들기</h3>
+            <p>
+              전체 평가로 학습한 토픽별 영화 분포를 미리 저장해요. 추천을
+              요청하면 좋아요와 싫어요를 바탕으로 내 취향을 추정하고,
+              아직 평가하지 않은 영화 중 내 취향에 맞는 10편을 골라요.
+            </p>
+          </li>
+        </ol>
+        <p class="model-update-note">
+        <strong>첫 추천</strong> <span aria-hidden="true">→</span> 좋아요와 싫어요를 합쳐 영화 10편을 평가하면 받을 수 있어요.<br>
+        <strong>추천 갱신</strong> <span aria-hidden="true">→</span> 마지막 추천 이후 영화 10편을 더 평가할 때마다, 지금까지의 평가를 바탕으로 다시 계산해요.
+        </p>
+      </details>
     </main>
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <RouterLink class="footer-brand" :to="{ name: 'home' }">
+            필름 취향
+          </RouterLink>
+          <p>영화 평가를 바탕으로 취향에 맞는 작품을 추천합니다.</p>
+        </div>
+
+        <div class="footer-links">
+          <a
+            href="https://github.com/HyunbeenLim/Movie"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="GitHub에서 필름 취향 소스 코드 보기 (새 탭)"
+          >
+            <i class="fa-brands fa-github" aria-hidden="true"></i>
+            GitHub
+          </a>
+        </div>
+      </div>
+    </footer>
   </div>
 </template>
 
@@ -141,14 +203,14 @@ watch(() => store.isLogin, (isLogin) => {
 }
 .home-background {
   min-height: 100vh;
-  background: #242B3D;
+  background: #2b3342;
   color: #f5f5f7;
 }
 
-.featured-label {
-  margin-bottom: 10px;
-  color: #b8caff;
-  font-size: 0.875rem;
+.featured-section-title {
+  margin: 0 0 12px;
+  color: #e1e5ef;
+  font-size: 1.1rem;
   font-weight: 700;
 }
 
@@ -158,7 +220,7 @@ watch(() => store.isLogin, (isLogin) => {
   align-items: center;
   gap: clamp(24px, 5vw, 72px);
   min-height: 440px;
-  padding: clamp(24px, 5vw, 64px);
+  padding: clamp(24px, 4vw, 48px);
   border-radius: 24px;
   background: linear-gradient(120deg, #14141e, #292842);
   color: #fff;
@@ -166,7 +228,7 @@ watch(() => store.isLogin, (isLogin) => {
 
 .featured h1 {
   margin-bottom: 16px;
-  font-size: clamp(2rem, 5vw, 4rem);
+  font-size: clamp(2rem, 3.5vw, 3.25rem);
   font-weight: 800;
   letter-spacing: -0.035em;
 }
@@ -232,4 +294,63 @@ watch(() => store.isLogin, (isLogin) => {
     justify-self: center;
   }
 }
+.site-footer {
+  border-top: 1px solid #414b62;
+  background: #1e2535;
+  color: #f3ecdf;
+}
+
+.footer-inner,
+.footer-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+
+.footer-inner {
+  justify-content: space-between;
+  padding-block: 22px;
+}
+
+.footer-brand {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.footer-inner p {
+  margin: 4px 0 0;
+  color: #c2cada;
+  font-size: .875rem;
+}
+
+.site-footer a,
+.footer-links button {
+  color: inherit;
+  text-decoration: none;
+}
+
+.footer-links a,
+.footer-links button {
+  font-size: .9rem;
+}
+
+.model-steps {
+  list-style: none;
+}
+
+.footer-links button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.footer-links a:hover,
+.footer-links button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 </style>

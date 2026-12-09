@@ -1,6 +1,6 @@
 <template>
   <section class="recommendations">
-    <h2>{{ store.userNickname }}님을 위한 영화 추천</h2>
+    <h2>{{ store.userNickname }} 님을 위한 영화 추천</h2>
     <p class="recommendation-intro">평가한 영화를 바탕으로 골랐어요</p>
 
     <div class="poster-grid">
@@ -53,48 +53,6 @@
         </div>
       </article>
     </div>
-
-    <details class="model-guide">
-      <summary>
-        <span>추천 모델 살펴보기</span>
-        <span class="summary-chevron" aria-hidden="true"></span>
-      </summary>
-
-      <ol class="model-steps" role="list">
-        <li>
-          <h3>01. 영화 평가를 학습 데이터로</h3>
-          <p>
-            사이트에 평가가 쌓이기 전에도 추천할 수 있도록 영화 평점과 리뷰를
-            수집했어요. 개별 평점은 긍정과 부정으로 나누고, 평점이 없는 리뷰는
-            감성분석으로 분류해 학습에 사용했어요.
-          </p>
-          <span class="step-arrow" aria-hidden="true">→</span>
-        </li>
-
-        <li>
-          <h3>02. LDA로 취향의 패턴 찾기</h3>
-          <p>
-            LDA 기반 추천 모델을 Python으로 구현했어요.
-            여러 사용자의 평가에서 함께 선호되는 영화의 패턴을
-            찾아, 어떤 영화들이 비슷한 취향에 속하는지 학습해요.
-          </p>
-          <span class="step-arrow" aria-hidden="true">→</span>
-        </li>
-
-        <li>
-          <h3>03. 내 평가로 추천 목록 만들기</h3>
-          <p>
-            전체 평가로 학습한 토픽별 영화 분포를 미리 저장해요. 추천을
-            요청하면 좋아요와 싫어요를 바탕으로 내 취향을 추정하고,
-            아직 평가하지 않은 영화 중 내 취향에 맞는 10편을 골라요.
-          </p>
-        </li>
-      </ol>
-      <p class="model-update-note">
-      <strong>첫 추천</strong> <span aria-hidden="true">→</span> 좋아요와 싫어요를 합쳐 영화 10편을 평가하면 받을 수 있어요.<br>
-      <strong>추천 갱신</strong> <span aria-hidden="true">→</span> 마지막 추천 이후 영화 10편을 더 평가할 때마다, 지금까지의 평가를 바탕으로 다시 계산해요.
-      </p>
-    </details>
   </section>
 </template>
 
