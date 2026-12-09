@@ -16,7 +16,7 @@
 </template>
 
 <script setup>
-import SearchMovie from '@/components/main/SearchMovie.vue'
+import SearchMovie from '@/components/Main/SearchMovie.vue'
 import { useMovieStore } from '@/stores/counter';
 
 const store = useMovieStore()
