@@ -11,7 +11,15 @@
     </form>
 
     <!-- 영화 리스트 -->
-    <div v-if="paginatedMovies.length" class="movie-container mb-5">
+    <p v-if="loading" role="status">영화 목록을 불러오는 중이에요.</p>
+    <div v-else-if="errorMessage" role="alert">
+      <p>{{ errorMessage }}</p>
+      <button type="button" class="btn btn-outline-secondary" @click="loadMovies(currentPage)">
+        다시 시도
+      </button>
+    </div>
+    <p v-else-if="!paginatedMovies.length">이 장르에 해당하는 영화가 없어요.</p>
+    <div v-else class="movie-container mb-5">
       <div class="movie-card" v-for="movie in paginatedMovies" :key="movie.id">
         <div class="card h-100">
           <RouterLink :to="{name:'moviedetail', params:{movieId: movie.id}}">
@@ -24,14 +32,14 @@
               <div class="overlay">
                 <!-- 좋아요 아이콘 -->
                 <i 
-                  @click.prevent="store.movieLike(movie.id, 1)"
+                  @click.prevent="rateMovie(movie, 1)"
                   :class="[movie.is_liked ? 'fa-solid fa-heart' : 'fa-regular fa-heart']"
                   class="like-icon"
                 ></i>
 
                 <!-- 싫어요 아이콘 -->
                 <i 
-                  @click.prevent="store.movieLike(movie.id, 0)"
+                  @click.prevent="rateMovie(movie, 0)"
                   :class="[movie.is_disliked ? 'fa-solid fa-thumbs-down' : 'fa-regular fa-thumbs-down']"
                   class="dislike-icon"
                 ></i>
@@ -43,7 +51,7 @@
     </div>
 
     <!-- 페이징 버튼 -->
-    <div v-if="totalPages > 1" class="pagination-controls">
+    <div v-if="!loading && !errorMessage && totalPages > 1" class="pagination-controls">
       <button 
         @click="prevPage" 
         :disabled="currentPage === 1"
@@ -64,54 +72,77 @@
 </template>
 
 <script setup>
-import { useMovieStore } from '@/stores/counter';
-import { ref, computed, onMounted } from 'vue';
+import axios from 'axios';
+import { onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
+import { useMovieStore } from '@/stores/counter';
 
 const store = useMovieStore();
-const selectedMovies = ref(store.movies);
-
-// 페이징 상태
-const currentPage = ref(1); // 현재 페이지
-const moviesPerPage = ref(30); // 한 페이지에 표시할 영화 수
-
-// 선택된 장르 관리
+const paginatedMovies = ref([]);
 const selectedGenre = ref('장르선택');
+const currentPage = ref(1);
+const totalPages = ref(1);
+const loading = ref(true);
+const errorMessage = ref('');
 
-// 선택된 장르에 따라 영화 필터링
-const changeGenre = async function() {
-  console.log(selectedGenre.value);
-  selectedMovies.value = store.getGenreMovies(Number(selectedGenre.value));
-};
+let latestRequest = 0;
 
-// 페이징된 영화 데이터 계산
-const paginatedMovies = computed(() => {
-  const startIndex = (currentPage.value - 1) * moviesPerPage.value;
-  const endIndex = startIndex + moviesPerPage.value;
-  return selectedMovies.value.slice(startIndex, endIndex);
-});
+async function loadMovies(page) {
+  const request = ++latestRequest;
+  const params = { page };
 
-// 총 페이지 수 계산
-const totalPages = computed(() => {
-  return Math.ceil(selectedMovies.value.length / moviesPerPage.value);
-});
-
-// 이전/다음 페이지 이동 함수
-const prevPage = () => {
-  if (currentPage.value > 1) {
-    currentPage.value--;
+  if (selectedGenre.value !== '장르선택') {
+    params.genre = selectedGenre.value;
   }
-};
 
-const nextPage = () => {
-  if (currentPage.value < totalPages.value) {
-    currentPage.value++;
+  currentPage.value = page;
+  loading.value = true;
+  errorMessage.value = '';
+
+  try {
+    const { data } = await axios.get(`${store.API_URL}movies/`, {
+      params,
+      headers: store.Token ? { Authorization: `Token ${store.Token}` } : {},
+    });
+
+    if (request !== latestRequest) return;
+
+    paginatedMovies.value = data.results;
+    currentPage.value = data.page;
+    totalPages.value = data.total_pages;
+  } catch {
+    if (request !== latestRequest) return;
+
+    paginatedMovies.value = [];
+    errorMessage.value = '영화 목록을 불러오지 못했어요.';
+  } finally {
+    if (request === latestRequest) loading.value = false;
   }
-};
+}
 
-onMounted(async () => {
-  await store.getMovies();
-  await store.getGenres();
+function changeGenre() {
+  loadMovies(1);
+}
+
+function prevPage() {
+  if (!loading.value && currentPage.value > 1) loadMovies(currentPage.value - 1);
+}
+
+function nextPage() {
+  if (!loading.value && currentPage.value < totalPages.value) loadMovies(currentPage.value + 1);
+}
+
+async function rateMovie(movie, preference) {
+  const result = await store.movieLike(movie.id, preference);
+  if (!result) return;
+
+  movie.is_liked = result.isLike;
+  movie.is_disliked = result.isDislike;
+}
+
+onMounted(() => {
+  store.getGenres();
+  loadMovies(1);
 });
 </script>
 

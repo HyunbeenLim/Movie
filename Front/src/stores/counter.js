@@ -225,7 +225,7 @@ const movieLike = function (movieId, preference) {
     router.push({name: 'login'})
     return;
   }
-  axios({
+  return axios({
     method:'post',
     url:`${API_URL}movies/${movieId}/like/${preference}/`,
     headers: {
@@ -239,7 +239,8 @@ const movieLike = function (movieId, preference) {
           movie.is_liked = isLike;
           movie.is_disliked = isDislike;
         }
-        getRecommendations();
+      getRecommendations();
+      return res.data;
     })
     .catch(err => {
       console.log(err)

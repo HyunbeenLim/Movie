@@ -25,7 +25,7 @@ from .models import ChatMessage
 from .utils.openai_api import chat_with_gpt
 # 검색용도
 from django.db.models import Q                  # 조건문 Q객체로 만들기
-# from django.core.paginator import Paginator     # 페이지 나누기
+from django.core.paginator import Paginator
 
 # Create your views here.
 def serialize_movie_list(request, movies):
@@ -46,7 +46,27 @@ def serialize_movie_list(request, movies):
 @api_view(['GET'])
 def index(request):
     movies = Movie.objects.all()
-    return Response(serialize_movie_list(request, movies))
+    if "page" not in request.query_params:
+        return Response(serialize_movie_list(request, movies))
+
+    genre_id = request.query_params.get("genre")
+    if genre_id:
+        try:
+            genre_id = int(genre_id)
+        except ValueError:
+            return Response(
+                {"detail": "장르 번호가 올바르지 않습니다."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        movies = movies.filter(genres__id=genre_id)
+
+    paginator = Paginator(movies.order_by("id"), 30)
+    page = paginator.get_page(request.query_params["page"])
+    return Response({
+        "results": serialize_movie_list(request, page.object_list),
+        "page": page.number,
+        "total_pages": paginator.num_pages,
+    })
 
 # 검색기능
 @api_view(['GET'])
