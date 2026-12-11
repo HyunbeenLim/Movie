@@ -28,15 +28,25 @@ from django.db.models import Q                  # 조건문 Q객체로 만들기
 # from django.core.paginator import Paginator     # 페이지 나누기
 
 # Create your views here.
+def serialize_movie_list(request, movies):
+    ratings = {}
+
+    if request.user.is_authenticated:
+        ratings = dict(
+            UserMovieLike.objects.filter(user=request.user)
+            .values_list("movie_id", "like")
+        )
+
+    return MovieListSerializer(
+        movies.prefetch_related("genres"),
+        many=True,
+        context={"ratings": ratings},
+    ).data
+
 @api_view(['GET'])
 def index(request):
-    if request.method == 'GET':
-        movies = Movie.objects.all()
-        serializer = MovieListSerializer(movies, many=True, context={'request': request})
-
-        return Response(serializer.data)
-    
-    return render(request, 'movies/index.html')
+    movies = Movie.objects.all()
+    return Response(serialize_movie_list(request, movies))
 
 # 검색기능
 @api_view(['GET'])
@@ -66,8 +76,7 @@ def movie_genre(request, genre_id):
     if request.method == 'GET':
         genre = Genre.objects.get(id=genre_id)
         movies = Movie.objects.filter(genres=genre)
-        serializer = MovieListSerializer(movies, many=True, context={'request': request})  # context 추가
-        return Response(serializer.data)
+        return Response(serialize_movie_list(request, movies))
 
 @api_view(['GET'])
 def movie_detail(request,movie_pk):

@@ -21,18 +21,10 @@ class MovieListSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
     def get_is_liked(self, obj):
-        # 현재 요청한 유저가 이 영화를 좋아요했는지 확인
-        user = self.context['request'].user
-        if user.is_authenticated:
-            return obj.liked.filter(user=user, like=1).exists()
-        return False
+        return self.context["ratings"].get(obj.pk) == 1
 
     def get_is_disliked(self, obj):
-        # 현재 요청한 유저가 이 영화를 싫어요했는지 확인
-        user = self.context['request'].user
-        if user.is_authenticated:
-            return obj.liked.filter(user=user, like=0).exists()
-        return False
+        return self.context["ratings"].get(obj.pk) == 0
 
 
 class MovieSerializer(serializers.ModelSerializer):

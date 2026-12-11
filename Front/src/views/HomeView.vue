@@ -75,7 +75,6 @@
             <p role="status">
               영화 <strong>{{ remainingRatings }}편</strong>을 더 평가하면 추천을 받을 수 있어요.
             </p>
-            <p class="taste-hint">좋아요와 싫어요 모두 평가에 포함돼요.</p>
             <RouterLink class="btn btn-light" :to="{ name: 'movie' }">
               영화 평가하기
             </RouterLink>
@@ -84,68 +83,52 @@
           <p v-else role="status">취향에 맞는 영화를 찾는 중이에요.</p>
         </div>
       </section>
-      <details ref="modelGuide" class="model-guide">
-        <summary>
-          <span>추천 모델 살펴보기</span>
-          <span class="summary-chevron" aria-hidden="true"></span>
-        </summary>
+      <details class="model-guide">
+      <summary>이 영화들은 어떻게 골랐나요?</summary>
 
-        <ol class="model-steps" role="list">
-          <li>
-            <h3>01. 영화 평가를 학습 데이터로</h3>
-            <p>
-              사이트에 평가가 쌓이기 전에도 추천할 수 있도록 영화 평점과 리뷰를
-              수집했어요. 개별 평점은 긍정과 부정으로 나누고, 평점이 없는 리뷰는
-              감성분석으로 분류해 학습에 사용했어요.
-            </p>
-            
-          </li>
+      <ol class="model-steps" role="list">
+        <li>
+          <h3>영화에 평가 남기기</h3>
+          <p>마음에 든 영화에는 좋아요, 취향에 맞지 않은 영화에는 싫어요를 눌러주세요.</p>
+        </li>
+        <li>
+          <h3>내 취향과 닮은 패턴 찾기</h3>
+          <p>
+            LDA 모형은 여러 사람이 어떤 영화들을 함께 좋아했는지 미리 학습해요.
+            내가 좋아요를 누른 영화들을 보고, 그중 어떤 패턴이 나와 가까운지 살펴봐요.
+          </p>
+        </li>
+        <li>
+          <h3>내가 좋아할 만한 영화 보여주기</h3>
+          <p>
+            알아낸 취향을 바탕으로 영화마다 얼마나 좋아할 만한지 점수를 매겨요.
+            이미 평가한 영화는 빼고, 점수가 높은 순서대로 최대 10편을 보여줘요.
+          </p>
+        </li>
+      </ol>
 
-          <li>
-            <h3>02. LDA로 취향의 패턴 찾기</h3>
-            <p>
-              LDA 기반 추천 모델을 Python으로 구현했어요.
-              여러 사용자의 평가에서 함께 선호되는 영화의 패턴을
-              찾아, 어떤 영화들이 비슷한 취향에 속하는지 학습해요.
-            </p>
-          
-          </li>
-
-          <li>
-            <h3>03. 내 평가로 추천 목록 만들기</h3>
-            <p>
-              전체 평가로 학습한 토픽별 영화 분포를 미리 저장해요. 추천을
-              요청하면 좋아요와 싫어요를 바탕으로 내 취향을 추정하고,
-              아직 평가하지 않은 영화 중 내 취향에 맞는 10편을 골라요.
-            </p>
-          </li>
-        </ol>
-        <p class="model-update-note">
-        <strong>첫 추천</strong> <span aria-hidden="true">→</span> 좋아요와 싫어요를 합쳐 영화 10편을 평가하면 받을 수 있어요.<br>
-        <strong>추천 갱신</strong> <span aria-hidden="true">→</span> 마지막 추천 이후 영화 10편을 더 평가할 때마다, 지금까지의 평가를 바탕으로 다시 계산해요.
+        <p class="model-timing">
+          <span>10편 평가 → <strong>첫 추천</strong></span>
+          <span>마지막 추천 이후 10편 더 평가 → <strong>추천 갱신</strong></span>
         </p>
       </details>
     </main>
+
     <footer class="site-footer">
       <div class="container footer-inner">
-        <div>
-          <RouterLink class="footer-brand" :to="{ name: 'home' }">
-            필름 취향
-          </RouterLink>
-          <p>영화 평가를 바탕으로 취향에 맞는 작품을 추천합니다.</p>
-        </div>
-
-        <div class="footer-links">
-          <a
-            href="https://github.com/HyunbeenLim/Movie"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="GitHub에서 필름 취향 소스 코드 보기 (새 탭)"
-          >
-            <i class="fa-brands fa-github" aria-hidden="true"></i>
-            GitHub
-          </a>
-        </div>
+        <RouterLink class="footer-brand" :to="{ name: 'home' }">
+          Triple H
+        </RouterLink>
+        <a
+          class="footer-github"
+          href="https://github.com/HyunbeenLim/Movie"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="GitHub에서 Triple H 소스 코드 보기 (새 탭)"
+        >
+          <i class="fa-brands fa-github" aria-hidden="true"></i>
+          GitHub
+        </a>
       </div>
     </footer>
   </div>
@@ -198,78 +181,95 @@ watch(() => store.isLogin, (isLogin) => {
 </script>
 
 <style scoped>
-.movie-home {
-  padding-block: 24px 48px;
-}
 .home-background {
   min-height: 100vh;
   background: #2b3342;
   color: #f5f5f7;
 }
 
+.movie-home {
+  padding-block: 20px 36px;
+}
+
 .featured-section-title {
-  margin: 0 0 12px;
-  color: #e1e5ef;
-  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 0 0 14px;
+  color: #f3ecdf;
+  font-size: 1.25rem;
   font-weight: 700;
+}
+
+.featured-section-title::before,
+.featured-section-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #657087;
 }
 
 .featured {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(160px, 270px);
+  grid-template-columns: minmax(0, 1fr) clamp(140px, 15vw, 180px);
   align-items: center;
-  gap: clamp(24px, 5vw, 72px);
-  min-height: 440px;
-  padding: clamp(24px, 4vw, 48px);
-  border-radius: 24px;
-  background: linear-gradient(120deg, #14141e, #292842);
+  gap: clamp(20px, 4vw, 56px);
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: 16px;
+  background: linear-gradient(115deg, #182030, #26344a);
   color: #fff;
 }
 
 .featured h1 {
-  margin-bottom: 16px;
+  margin: 0 0 8px;
   font-size: clamp(2rem, 3.5vw, 3.25rem);
-  font-weight: 800;
-  letter-spacing: -0.035em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .featured-date,
 .featured-overview,
 .taste-hint {
-  color: #d1cfdf;
+  color: #d1d7e4;
+}
+
+.featured-date,
+.featured-overview {
+  margin-bottom: 12px;
 }
 
 .featured-overview {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .featured-poster {
+  grid-column: 2;
+  grid-row: 1;
   width: 100%;
   aspect-ratio: 2 / 3;
   object-fit: cover;
-  border-radius: 14px;
-  box-shadow: 0 12px 30px #0006;
+  border-radius: 10px;
 }
 
 .featured-controls {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 24px;
+  margin-top: 14px;
 }
 
 .taste-section {
-  margin-block: 28px;
+  margin-block: 26px;
 }
 
 .taste-panel {
   padding: 24px;
   border-radius: 16px;
-  background: #1d1d2b;
+  background: #222c3d;
   color: #fff;
 }
 
@@ -279,78 +279,138 @@ watch(() => store.isLogin, (isLogin) => {
 }
 
 .taste-hint {
-  font-size: .875rem;
+  font-size: 0.875rem;
 }
 
-@media (max-width: 575px) {
-  .featured {
-    grid-template-columns: 1fr;
-    min-height: auto;
-  }
-
-  .featured-poster {
-    grid-row: 1;
-    max-width: 160px;
-    justify-self: center;
-  }
+.model-guide {
+  border-top: 1px solid #556075;
 }
+
+.model-guide summary {
+  padding: 16px 0;
+  color: #f3ecdf;
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.model-steps {
+  --step-gap: 34px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--step-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.model-steps li {
+  position: relative;
+  padding: 18px;
+  border-radius: 12px;
+  background: #394455;
+}
+
+.model-steps li + li::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: calc(var(--step-gap) / -2);
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid #c4cede;
+  border-right: 2px solid #c4cede;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.model-steps h3 {
+  margin: 0 0 8px;
+  color: #f3ecdf;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.model-steps p,
+.model-note {
+  margin: 0;
+  color: #d1d7e4;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  word-break: keep-all;
+}
+
+.model-timing {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 24px;
+  margin: 16px 0 6px;
+  font-size: 0.9rem;
+}
+
+.model-note {
+  text-align: center;
+}
+
 .site-footer {
   border-top: 1px solid #414b62;
   background: #1e2535;
   color: #f3ecdf;
 }
 
-.footer-inner,
-.footer-links {
+.footer-inner {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 12px 24px;
-}
-
-.footer-inner {
   justify-content: space-between;
-  padding-block: 22px;
+  gap: 16px;
+  padding-block: 16px;
 }
 
-.footer-brand {
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-
-.footer-inner p {
-  margin: 4px 0 0;
-  color: #c2cada;
-  font-size: .875rem;
-}
-
-.site-footer a,
-.footer-links button {
+.footer-brand,
+.footer-github {
   color: inherit;
   text-decoration: none;
 }
 
-.footer-links a,
-.footer-links button {
-  font-size: .9rem;
+.footer-brand {
+  font-size: 1.15rem;
+  font-weight: 700;
 }
 
-.model-steps {
-  list-style: none;
+.footer-github {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
 }
 
-.footer-links button {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-family: inherit;
-  cursor: pointer;
-}
-
-.footer-links a:hover,
-.footer-links button:hover {
+.footer-github:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 
+@media (max-width: 767px) {
+  .model-steps {
+    grid-template-columns: 1fr;
+  }
+
+  .model-steps li + li::before {
+    top: calc(var(--step-gap) / -2);
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(135deg);
+  }
+}
+
+@media (max-width: 575px) {
+  .featured {
+    grid-template-columns: minmax(0, 1fr) 86px;
+    align-items: start;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .featured h1 {
+    font-size: 1.55rem;
+  }
+}
 </style>

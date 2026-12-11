@@ -71,10 +71,24 @@ const store = useMovieStore();
   color: #f5f5f7;
 }
 
-h2 {
-  margin-bottom: 8px;
+.recommendations > h2 {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 2vw, 18px);
+  margin: 0 0 8px;
+  color: #f3ecdf;
   font-size: clamp(1.25rem, 2.5vw, 1.6rem);
   font-weight: 700;
+  text-align: center;
+}
+
+.recommendations > h2::before,
+.recommendations > h2::after {
+  content: '';
+  flex: 1;
+  min-width: 12px;
+  height: 1px;
+  background: #657087;
 }
 
 .recommendation-intro {

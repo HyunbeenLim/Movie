@@ -3,7 +3,7 @@
     <nav class="container-fluid site-nav" aria-label="메인 메뉴">
       <div class="site-links">
         <RouterLink class="site-brand" :to="{ name: 'home' }">
-          필름 취향
+          Triple H
         </RouterLink>
         <RouterLink class="browse-link" :to="{ name: 'movie' }">
           영화 둘러보기

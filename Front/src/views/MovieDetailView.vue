@@ -1,371 +1,408 @@
 <template>
-  <div class="movie-detail">
-    <!-- YouTube 배경 비디오 -->
-    <div class="video-background" v-if="movie">
-      <iframe 
-      :src="`https://www.youtube.com/embed/${movie?.youtube_key}?autoplay=1&controls=0&showinfo=0&mute=1&loop=1&playlist=${movie?.youtube_key}`"
-      frameborder="0"
-      allow="autoplay; encrypted-media"
-      allowfullscreen>
-    </iframe>
-    <div class="gradient-overlay"></div> <!--  불투명하고 어두운 부분을 담당 -->>
-  </div>
-  
-    <!-- 뒤로가기 버튼 -->
-    <div class="back-button">
-      <i @click="goBack" class="fa-solid fa-arrow-left fa-2xl glow-effect"></i>
-    </div>
-    
-    <!-- 영화 정보 -->
-    <div class="content-container w-full md:w-4/5 lg:w-3/5">
-      <div class="content m-0custom-margin" v-if="movie">
-        <div class="d-flex">
-          <h2 class="fw-bold">{{ movie.title }}</h2>
-        </div>
-        <div class="d-flex" style="gap: 1rem; color: lightgrey;">
-          <p>영화 개봉일 : {{ movie.released_date }}</p>
-          <p>평균 평점 : {{ movie.avg_rating }}</p>
-          <p>언어 : {{ movie.language }}</p>
-        </div>
-        <div class="genres">
-          <h5 v-for="genre in movie.genres" :key="genre.id" class="btn btn-outline-light"># {{ genre.genre }}</h5>
-        </div>
-        <div>
-          <p class="fw-light">{{ movie.overview }}</p>
-        </div>
-  
-        <hr>
+  <main class="movie-detail">
+    <div class="container detail-content">
+      <RouterLink class="back-link" :to="{ name: 'movie' }">
+        ← 영화 둘러보기
+      </RouterLink>
 
-        <h3 class="fw-semibold">한줄평</h3>
+      <p v-if="loading" role="status">영화 정보를 불러오는 중이에요.</p>
+      <p v-else-if="!movie" role="alert">{{ movieError }}</p>
 
-        <!-- 리뷰 작성 폼 -->
-        <form v-if="store.isLogin" @submit.prevent="isEditing ? updateReview() : submitReview()" 
-              class="mt-4" style="background-color: transparent;">
-          <div class="form-group mb-3 d-flex">
-            <select v-model="newReview.rating" 
-                    :class="{'glow-effect': errors.rating}"
-                    class="form-control me-3 text-light custom-select" 
-                    style="background-color: transparent; color: white;">
-              <option value="" disabled selected>별점을 선택해주세요</option>
-              <option value="1">★</option>
-              <option value="2">★★</option>
-              <option value="3">★★★</option>
-              <option value="4">★★★★</option>
-              <option value="5">★★★★★</option>
+      <template v-else>
+        <section class="detail-hero" :aria-label="movie.title">
+          <img
+            v-if="movie.poster"
+            class="detail-poster"
+            :src="`https://image.tmdb.org/t/p/w500/${movie.poster}`"
+            :alt="`${movie.title} 포스터`"
+          >
+
+          <div class="detail-copy">
+            <h1>{{ movie.title }}</h1>
+
+            <div class="detail-meta">
+              <span v-if="movie.released_date">{{ movie.released_date }} 개봉</span>
+              <span v-if="movie.avg_rating != null">평균 평점 {{ movie.avg_rating }}</span>
+              <span v-if="movie.language">언어 {{ movie.language }}</span>
+            </div>
+
+            <ul v-if="movie.genres?.length" class="genre-list">
+              <li v-for="genre in movie.genres" :key="genre.id">
+                {{ genre.genre }}
+              </li>
+            </ul>
+
+            <p v-if="movie.overview" class="detail-overview">{{ movie.overview }}</p>
+
+            <button
+              v-if="movie.youtube_key"
+              type="button"
+              class="btn btn-outline-light"
+              :aria-expanded="showTrailer"
+              @click="showTrailer = !showTrailer"
+            >
+              {{ showTrailer ? '예고편 닫기' : '예고편 보기' }}
+            </button>
+          </div>
+        </section>
+
+        <iframe
+          v-if="showTrailer && movie.youtube_key"
+          class="detail-trailer"
+          :src="`https://www.youtube.com/embed/${encodeURIComponent(movie.youtube_key)}?autoplay=1`"
+          :title="`${movie.title} 예고편`"
+          allow="autoplay; encrypted-media; picture-in-picture"
+          allowfullscreen
+        ></iframe>
+
+        <section class="review-section">
+          <h2>한줄평</h2>
+
+          <form v-if="store.isLogin" class="review-form" @submit.prevent="saveReview">
+            <label for="review-rating">별점</label>
+            <select id="review-rating" v-model.number="draft.rating" class="form-select" required>
+              <option disabled value="">별점을 선택해 주세요</option>
+              <option v-for="rating in 5" :key="rating" :value="rating">
+                {{ '★'.repeat(rating) }}
+              </option>
             </select>
-            <div class="d-flex">
-              <button type="submit" class="btn btn-outline-light btn-custom">{{ isEditing ? '수정' : '제출' }}</button>
-              <button v-if="isEditing" @click="cancelEdit" class="btn btn-outline-light btn-custom ms-2">취소</button>
-            </div>
-          </div>
-          <div class="form-group mb-3">
-            <textarea v-model="newReview.content" 
-                      :class="{'glow-effect': errors.content}"
-                      placeholder="리뷰를 작성해주세요" 
-                      class="form-control" 
-                      rows="2" 
-                      style="background-color: transparent; color: white;">
-            </textarea>
-          </div>
-        </form>
-          
-        <!-- 이전에 작성된 리뷰 출력 -->
-        <div>
-          <div v-for="review in store.reviews" :key="review.id">
-            <div class="d-flex" style="gap: 1rem;">
-              <div class="d-flex me-3">
-                <RouterLink 
-                  v-if="review.user === store.userId" 
-                  :to="{ name: 'profile'}"
-                >
-                  <h5 class="me-3 username">{{ review.username }}</h5>
-                </RouterLink>
-                <RouterLink 
-                  v-else 
-                  :to="{ name: 'otherprofile', params: { userId: review.user }}"
-                >
-                  <h5 class="me-3 username">{{ review.username }}</h5>
-                </RouterLink>
-                <p style="color:goldenrod;">{{ '★'.repeat(review.rating) }}</p><p style="color: grey;">{{ '☆'.repeat(5-review.rating) }}</p>
-              </div>
-              <div>
-                <p>{{ review.content }}</p>
-              </div>
-              <div class="ms-auto">
-                <button class="btn btn-outline-secondary btn-sm me-2" v-if="store.isLogin && review.user === store.userId" @click="editReview(review)">Edit</button>
-                <button class="btn btn-outline-secondary btn-sm" v-if="store.isLogin && review.user === store.userId" @click="deleteReview(review.id)">Delete</button>
-              </div>
-            </div>
-          </div>
-        </div>
 
-      </div>
+            <label for="review-content">한줄평</label>
+            <textarea
+              id="review-content"
+              v-model.trim="draft.content"
+              class="form-control"
+              rows="3"
+              placeholder="이 영화 어땠나요?"
+              required
+            ></textarea>
+
+            <div class="review-actions">
+              <button type="submit" class="btn btn-light" :disabled="saving">
+                {{ editingId === null ? '한줄평 남기기' : '수정 저장' }}
+              </button>
+              <button
+                v-if="editingId !== null"
+                type="button"
+                class="btn btn-outline-light"
+                :disabled="saving"
+                @click="resetDraft"
+              >
+                취소
+              </button>
+            </div>
+          </form>
+
+          <p v-else class="review-hint">
+            <RouterLink :to="{ name: 'login' }">로그인</RouterLink>하면 한줄평을 남길 수 있어요.
+          </p>
+
+          <p v-if="reviewError" class="review-error" role="alert">{{ reviewError }}</p>
+
+          <template v-if="reviewsReady">
+            <p v-if="!store.reviews.length" class="review-hint">아직 한줄평이 없어요.</p>
+
+            <article v-for="review in store.reviews" :key="review.id" class="review-card">
+              <div class="review-header">
+                <RouterLink
+                  :to="isOwnReview(review)
+                    ? { name: 'profile' }
+                    : { name: 'otherprofile', params: { userId: review.user } }"
+                >
+                  {{ review.username }}
+                </RouterLink>
+                <span class="review-rating">★ {{ review.rating }} / 5</span>
+              </div>
+
+              <p>{{ review.content }}</p>
+
+              <div v-if="isOwnReview(review)" class="review-actions">
+                <button type="button" class="btn btn-sm btn-outline-light" @click="editReview(review)">
+                  수정
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-light"
+                  :disabled="deletingId === review.id"
+                  @click="removeReview(review.id)"
+                >
+                  삭제
+                </button>
+              </div>
+            </article>
+          </template>
+        </section>
+      </template>
     </div>
-  </div>
+  </main>
 </template>
 
-
 <script setup>
+import axios from 'axios';
+import { ref, watch } from 'vue';
+import { RouterLink, useRoute } from 'vue-router';
 import { useMovieStore } from '@/stores/counter';
-import { onMounted, ref } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import { RouterLink } from 'vue-router';
-const router = useRouter();
 
-const userId = ref(null)
-const movie = ref(null)
-const route = useRoute()
-const store = useMovieStore()
-const movieId = route.params.movieId
-const newReview = ref({ content: '', rating: '' })
-const isEditing = ref(false)
-const editingReviewId = ref(null)
+const route = useRoute();
+const store = useMovieStore();
 
-const errors = ref({ rating: false, content: false });
+const movie = ref(null);
+const loading = ref(true);
+const movieError = ref('');
+const showTrailer = ref(false);
+const reviewsReady = ref(false);
+const reviewError = ref('');
+const draft = ref({ rating: '', content: '' });
+const editingId = ref(null);
+const deletingId = ref(null);
+const saving = ref(false);
 
-const submitReview = async () => {
+function isOwnReview(review) {
+  return store.isLogin && Number(review.user) === Number(store.userId);
+}
 
-  errors.value = { rating: false, content: false };
-  if (!newReview.value.rating) errors.value.rating = true;
-  if (!newReview.value.content.trim()) errors.value.content = true;
-  
-  if (errors.value.rating || errors.value.content) {
-    return; // 유효성 검사 실패 시 제출하지 않음
-  }
+function resetDraft() {
+  draft.value = { rating: '', content: '' };
+  editingId.value = null;
+  reviewError.value = '';
+}
+
+function editReview(review) {
+  editingId.value = review.id;
+  draft.value = { rating: Number(review.rating), content: review.content };
+  reviewError.value = '';
+}
+
+async function saveReview() {
+  if (!draft.value.rating || !draft.value.content.trim() || saving.value) return;
+
+  const movieId = movie.value.id;
+  const payload = { ...draft.value };
+  saving.value = true;
+  reviewError.value = '';
 
   try {
-    await store.submitReview(movieId, newReview.value)
-    newReview.value = { content: '', rating: '' }
-    await store.fetchReviews(movieId)
-  } catch (error) {
-    console.error('Error submitting review:', error)
+    if (editingId.value === null) {
+      await store.submitReview(movieId, payload);
+    } else {
+      await store.updateReview(movieId, editingId.value, payload);
+    }
+
+    if (movie.value?.id === movieId) resetDraft();
+  } catch {
+    if (movie.value?.id === movieId) {
+      reviewError.value = '한줄평을 저장하지 못했어요. 다시 시도해 주세요.';
+    }
+  } finally {
+    saving.value = false;
   }
 }
 
-const deleteReview = async (reviewId) => {
+async function removeReview(reviewId) {
+  const movieId = movie.value.id;
+  deletingId.value = reviewId;
+  reviewError.value = '';
+
   try {
-    await store.deleteReview(movieId, reviewId)
-    await store.fetchReviews(movieId)
-  } catch (error) {
-    console.error('Error deleting review:', error)
+    await store.deleteReview(movieId, reviewId);
+    if (movie.value?.id !== movieId) return;
+
+    // 기존 삭제 함수는 실패를 콘솔에만 남겨서, 목록에서도 삭제 결과를 확인합니다.
+    if (store.reviews.some(review => review.id === reviewId)) {
+      reviewError.value = '한줄평을 삭제하지 못했어요. 다시 시도해 주세요.';
+    } else if (editingId.value === reviewId) {
+      resetDraft();
+    }
+  } finally {
+    deletingId.value = null;
   }
 }
 
-const editReview = (review) => {
-  isEditing.value = true
-  editingReviewId.value = review.id
-  newReview.value = { content: review.content, rating: review.rating.toString() }
-}
+watch(
+  () => route.params.movieId,
+  async (movieId, _previousId, onCleanup) => {
+    const controller = new AbortController();
+    onCleanup(() => controller.abort());
 
-const updateReview = async () => {
-  try {
-    await store.updateReview(movieId, editingReviewId.value, newReview.value)
-    isEditing.value = false
-    editingReviewId.value = null
-    newReview.value = { content: '', rating: '' }
-    await store.fetchReviews(movieId)
-  } catch (error) {
-    console.error('Error updating review:', error)
-  }
-}
+    movie.value = null;
+    movieError.value = '';
+    showTrailer.value = false;
+    reviewsReady.value = false;
+    loading.value = true;
+    resetDraft();
 
-const cancelEdit = () => {
-  isEditing.value = false
-  editingReviewId.value = null
-  newReview.value = { content: '', rating: null }
-}
+    if (!/^\d+$/.test(String(movieId))) {
+      movieError.value = '영화를 찾을 수 없어요.';
+      loading.value = false;
+      return;
+    }
 
-const goBack = () => {
-  router.go(-1)
-}
+    try {
+      const { data } = await axios.get(`${store.API_URL}movies/${movieId}/`, {
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
 
-const goProfile = () => {
+      movie.value = data;
+      loading.value = false;
+      store.reviews = [];
+      await store.fetchReviews(movieId);
 
-}
-
-onMounted(async () => {
-  //window.scrollTo(0, 0) // 페이지 로드시 최상단에서 시작
-  movie.value = store.getMovieDetail(movieId)
-  await store.fetchReviews(movieId)
-})
-
+      if (!controller.signal.aborted) reviewsReady.value = true;
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        movieError.value = error.response?.status === 404
+          ? '영화를 찾을 수 없어요.'
+          : '영화 정보를 불러오지 못했어요.';
+      }
+    } finally {
+      if (!controller.signal.aborted) loading.value = false;
+    }
+  },
+  { immediate: true },
+);
 </script>
 
 <style scoped>
 .movie-detail {
-  position: relative;
-  min-height: calc(100vh - 130px);
-  color: white;
-  overflow: hidden;
+  min-height: calc(100vh - 68px);
+  background: #2b3342;
+  color: #f5f5f7;
 }
 
-.video-background {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
+.detail-content {
+  max-width: 1000px;
+  padding-block: 24px 48px;
 }
 
-.video-background iframe {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 100vw;
-  height: 100vh;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
+.back-link,
+.review-section a {
+  color: #d6deee;
+  text-underline-offset: 4px;
 }
 
-.gradient-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    to right,
-    rgba(0, 0, 0, 0.3) 0%,
-    rgba(0, 0, 0, 0.5) 50%,
-    rgba(0, 0, 0, 0.8) 80%
-  );
+.back-link {
+  display: inline-block;
+  margin-bottom: 18px;
 }
 
-.content-container {
-  width: 80%; /* Adjusted to use 60% of the available width */
-  margin: auto;
-}
-
-.content {
-  position: relative;
-  padding: 2rem 2rem;
-  max-width: 800px;
-  margin-left: auto;
-  /* margin-top: 5%; */
-  height: calc(100vh - 130px); /* 추가: 상단 여백을 고려한 높이 */
-  overflow-y: auto; /* 추가: 세로 스크롤 허용 */
-}
-
-h1 {
-  font-size: 2.5rem;
-  margin-bottom: 1rem;
-}
-
-.overview {
-  font-size: 1.1rem;
-  line-height: 1.6;
-  margin-bottom: 2rem;
-}
-
-.genres {
+.detail-hero {
   display: flex;
-  gap: 1rem;
+  align-items: flex-start;
+  gap: clamp(16px, 4vw, 40px);
+  padding: clamp(16px, 4vw, 32px);
+  border-radius: 16px;
+  background: #202a3b;
+}
+
+.detail-poster {
+  flex: 0 0 auto;
+  width: min(32%, 220px);
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.detail-copy {
+  min-width: 0;
+}
+
+.detail-copy h1 {
+  margin: 0 0 10px;
+  color: #f3ecdf;
+  font-size: clamp(1.7rem, 4vw, 3rem);
+  font-weight: 700;
+}
+
+.detail-meta,
+.genre-list,
+.review-header,
+.review-actions {
+  display: flex;
   flex-wrap: wrap;
-  margin-bottom: 10px;
+  align-items: center;
+  gap: 8px 12px;
 }
 
-.genre-tag {
-  background: rgba(255, 255, 255, 0.1);
-  padding: 0.5rem 1rem;
-  border-radius: 20px;
-  font-size: 0.9rem;
+.detail-meta,
+.review-hint {
+  color: #c7d1e3;
 }
 
-.movie-info {
-  font-size: 1.1rem;
+.genre-list {
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
 }
 
-.label {
-  color: #ccc;
-  margin-right: 0.5rem;
+.genre-list li {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #354157;
+  font-size: 0.85rem;
 }
 
-/* 뒤로가기 버튼 관련 스타일 */
-.back-button i {
-  transition: box-shadow 0.3s ease, color 0.3s ease;
-  cursor: grab; 
+.detail-overview {
+  line-height: 1.75;
+  word-break: keep-all;
 }
 
-.back-button i:hover {
-  color: #525252; /* 선택한 표시를 위해 색상 변경 */
-  box-shadow: 0 0 50px rgba(255, 255, 255, 0.8); /* 빛나는 효과 */
+.detail-trailer {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin-top: 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #141b27;
 }
 
-.back-button {
-  position: fixed;
-  top: 150px;
-  left: 50px;
-  z-index: 10;
+.review-section {
+  margin-top: 28px;
 }
 
-.custom-margin {
-  margin-top: 130px; /* Adjust this value as needed */
+.review-section h2 {
+  font-size: 1.4rem;
+  font-weight: 700;
 }
 
-html, body {
-  overflow: hidden;
+.review-form,
+.review-card {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid #46516a;
+  border-radius: 12px;
+  background: #202a3b;
 }
 
-/* 별점 선택 드롭다운 관련*/
-.custom-select {
-  background-color: rgba(0, 0, 0, 0.5); /* Semi-transparent black background */
-  color: #fff; /* White text */
+.review-form select {
+  max-width: 220px;
 }
 
-.custom-select option {
-  background-color: #000; /* Black background for options */
-  color: #fff; /* White text for options */
+.review-card p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
-/* 리뷰 작성부분 글씨 */
-textarea::placeholder {
-  color: rgba(255, 255, 255, 0.7); /* 흰색에 약간의 투명도 */
+.review-rating {
+  color: #f0d19a;
 }
 
-/* 완전하지 않은 상태로 리뷰 제출하려는 경우 빛나는 효과 */
-.glow-effect {
-  box-shadow: 0 0 5px #f46c79, 0 0 10px #f46c79, 0 0 15px #f46c79; 
-  animation: glow 1.2s ease-in-out infinite alternate; /* 움직이는 효과 */
+.review-error {
+  margin-top: 12px;
+  color: #ffb9b9;
 }
 
-@keyframes glow {
-  from {
-    box-shadow: 0 0 5px #f46c79, 0 0 10px #f46c79, 0 0 15px #f46c79; /* Initial state */
+@media (max-width: 575px) {
+  .detail-hero {
+    flex-direction: column;
   }
-  to {
-    box-shadow: 0 0 7px #f46c79, 0 0 12px #f46c79, 0 0 17px #f46c79; /* Final state with larger glow */
-    transform: scale(1.02); /* Slightly scale up for a pulsing effect */
+
+  .detail-poster {
+    width: min(55%, 160px);
   }
 }
-
-/* username 너비 고정 */
-.username {
-  width: 150px; /* Fixed width */
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis; /* Adds ellipsis (...) for overflow text */
-  text-decoration: none;    /* 링크 밑줄 제거 */
-  color: white;           /* 부모 요소의 색상 상속 */
-  transition: all 0.3s ease;  /* 투명도 변화에 애니메이션 효과 */
-  cursor: pointer;          /* 마우스 오버시 포인터 커서 표시 */
-}
-
-.username:hover {
-  color: #666;          /* 색상이 밝아지는 효과 */
-  transform: translateX(5px);  /* 살짝 오른쪽으로 이동 */
-  opacity: 0.8;        /* 투명도 변화 */
-  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);  /* 텍스트에 그림자 효과 */
-}
-
-/* 제출 버튼 관련 */
-.btn-custom {
-  display: flex;
-  justify-content: center; /* 가로 중앙 정렬 */
-  align-items: center;    /* 세로 중앙 정렬 */
-  width: 110px;           /* 원하는 너비 설정 */
-  height: 40px;           /* 원하는 높이 설정 */
-  line-height: normal;    /* line-height를 normal로 설정 */
-}
-
 </style>
