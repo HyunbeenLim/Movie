@@ -24,7 +24,11 @@
           :aria-pressed="Boolean(movie[rating.field])"
           :disabled="pending[movie.id]"
           @click="rate(movie, rating.value)"
-        >{{ rating.label }}</button>
+        >
+          <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" :class="{ 'thumb-down': rating.value === 0 }">
+            <path d="M7 10v10H3V10h4zm0 0 4-8c2 0 3 1 3 3l-1 4h5a2 2 0 0 1 2 2.4l-1.4 7a2 2 0 0 1-2 1.6H7" />
+          </svg>
+        </button>
       </div>
       <small v-if="errors[movie.id]" role="alert">평가를 저장하지 못했어요.</small>
     </article>
@@ -36,6 +40,7 @@ import { reactive } from 'vue';
 import { useMovieStore } from '@/stores/counter';
 
 defineProps({ movies: { type: Array, required: true } });
+const emit = defineEmits(["rated"]);
 const store = useMovieStore();
 const pending = reactive({});
 const errors = reactive({});
@@ -56,6 +61,7 @@ async function rate(movie, value) {
     }
     movie.is_liked = result.isLike;
     movie.is_disliked = result.isDislike;
+    emit("rated", movie);
   } finally {
     delete pending[movie.id];
   }
@@ -73,7 +79,11 @@ h3 { margin: 10px 0 2px; font-size: 1rem; line-height: 1.4; overflow-wrap: anywh
 small { color: #c1c9d7; }
 .rating-buttons { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .rating-buttons button { min-height: 40px; border: 0; padding: 3px 8px; border-radius: 6px; background: transparent; color: #d1d7e4; font-size: .8rem; }
-.rating-buttons button:hover, .rating-buttons button[aria-pressed="true"] { background: #414f66; color: #fff; }
+.rating-buttons svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.rating-buttons .thumb-down { transform: rotate(180deg); }
+.rating-buttons button:hover { color: #fff; }
+.rating-buttons button[aria-pressed="true"] { color: #f3d39b; }
+.rating-buttons button[aria-pressed="true"] svg { fill: currentColor; stroke: #f3d39b; }
 @media (max-width: 991px) { .poster-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 575px) { .poster-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

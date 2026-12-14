@@ -21,15 +21,6 @@
             >
               상세 보기
             </RouterLink>
-            <a
-              v-if="featuredMovie.youtube_key"
-              class="btn btn-outline-light"
-              :href="'https://www.youtube.com/watch?v=' + featuredMovie.youtube_key"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              예고편 보기
-            </a>
           </div>
 
           <div v-if="featuredMovies.length > 1" class="featured-controls">
