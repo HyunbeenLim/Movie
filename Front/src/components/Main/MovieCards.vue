@@ -15,7 +15,7 @@
         <h3>{{ movie.title }}</h3>
         <small v-if="movie.released_date">{{ movie.released_date.slice(0, 4) }}</small>
       </RouterLink>
-      <div class="rating-buttons">
+      <div v-if="showRatings" class="rating-buttons">
         <button
           v-for="rating in ratings"
           :key="rating.value"
@@ -39,7 +39,10 @@
 import { reactive } from 'vue';
 import { useMovieStore } from '@/stores/counter';
 
-defineProps({ movies: { type: Array, required: true } });
+defineProps({
+  movies: { type: Array, required: true },
+  showRatings: { type: Boolean, default: true },
+});
 const emit = defineEmits(["rated"]);
 const store = useMovieStore();
 const pending = reactive({});

@@ -1,63 +1,47 @@
 <template>
-  <div class="container" v-if="store.userData">
-    <div class="container d-flex ps-0">
-    <h2 class="fw-bold">{{ store.userData.nickname }}님의 프로필</h2>
-  </div>
-    <!-- <h3>유저 ID: {{ userId }}</h3> -->
-    <!-- <h3>이메일: {{ store.userData.email }}</h3> -->
-
-
-
-    <!-- 사용자가 좋아하는 영화 목록 -->
-    <UserLikeMovie v-if="store.likedMovies"
-    :like-movies="store.likedMovies" />
-
-    <!-- 사용자가 작성한 리뷰 -->
-    <UserReview v-if="userId"
-    :user-id="Number(userId)" />
-  </div>
+  <ProfilePage v-if="person" :key="userId" :user-id="userId" :nickname="person.nickname || person.username || ''" />
+  <main v-else class="profile-status">
+    <div class="container py-4">
+      <p v-if="loading" role="status">프로필을 불러오는 중이에요.</p>
+      <template v-else>
+        <p role="alert">프로필을 불러오지 못했어요.</p>
+        <RouterLink class="btn btn-outline-light" :to="{ name: 'movie' }">영화 둘러보기</RouterLink>
+      </template>
+    </div>
+  </main>
 </template>
 
 <script setup>
-import { useMovieStore } from '@/stores/counter';
-import { ref, onMounted, watch } from 'vue';
+import axios from 'axios';
+import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
+import ProfilePage from '@/components/Profile/ProfilePage.vue';
+import { useMovieStore } from '@/stores/counter';
 
-// 하위 컴포넌트 가져오기
-import UserInfo from '@/components/Profile/UserInfo.vue';
-import UserLikeMovie from '@/components/Profile/UserLikeMovie.vue';
-import UserReview from '@/components/Profile/UserReview.vue';
-
-// Vue Router로부터 현재 경로 정보 가져오기
 const route = useRoute();
-const userId = ref(route.params.userId);
 const store = useMovieStore();
+const userId = computed(() => route.params.userId);
+const person = ref(null);
+const loading = ref(false);
 
-// userId가 변경될 때마다 사용자 정보를 갱신
-watch(() => route.params.userId, async (newId) => {
-  if (newId) {
-    await store.fetchOtherInfo(newId); // API 호출로 사용자 정보 가져오기
-  }
-});
+watch(userId, async (id, _, onCleanup) => {
+  const controller = new AbortController();
+  onCleanup(() => controller.abort());
+  person.value = null;
+  loading.value = /^\d+$/.test(String(id));
+  if (!loading.value) return;
 
-// 컴포넌트가 마운트될 때 초기 사용자 정보 로드
-onMounted(async () => {
-  if (route.params.userId) {
-    await store.fetchOtherInfo(route.params.userId);
-    await store.fetchLikedMovies(route.params.userId)
+  try {
+    const { data } = await axios.get(`${store.API_URL}dj-rest-auth/${id}/`, { signal: controller.signal });
+    if (!controller.signal.aborted) person.value = data;
+  } catch {
+    if (!controller.signal.aborted) person.value = null;
+  } finally {
+    if (!controller.signal.aborted) loading.value = false;
   }
-});
+}, { immediate: true });
 </script>
 
 <style scoped>
-.container {
-  padding: 20px;
-}
-h1 {
-  font-size: 24px;
-  margin-bottom: 10px;
-}
-h3 {
-  margin: 5px 0;
-}
+.profile-status { min-height: calc(100vh - 68px); background: #2b3342; color: #f3ecdf; }
 </style>
