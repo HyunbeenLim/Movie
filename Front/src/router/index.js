@@ -7,10 +7,14 @@ import SignUpView from '@/views/SignUpView.vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import { useMovieStore } from '@/stores/counter'
 import ProfileUpdateView from '@/views/ProfileUpdateView.vue'
-import SearchView from '@/views/SearchView.vue'
 import OtherProfileView from '@/views/OtherProfileView.vue'
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  scrollBehavior(to, _from, savedPosition) {
+    if (savedPosition) return savedPosition
+    if (to.hash) return { el: to.hash }
+    return { top: 0 }
+  },
   routes: [
     {
       path:'/',
@@ -52,13 +56,14 @@ const router = createRouter({
       // 회원정보수정
       path:'/update',
       name:'update',
+      meta: { requiresAuth: true },
       component:ProfileUpdateView
     },
     {
       // 검색결과
       path:'/search',
       name:'search',
-      component:SearchView
+      component:MovieView
     },
   ],
 })

@@ -12,7 +12,7 @@
 
       <form class="site-search" role="search" @submit.prevent="searchMovies">
         <button type="submit" aria-label="검색">
-          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <span aria-hidden="true">⌕</span>
         </button>
         <input
           v-model="searchQuery"
@@ -22,30 +22,13 @@
         >
       </form>
 
-      <div v-if="store.isLogin" class="dropdown account-menu">
-        <button
-          class="account-toggle dropdown-toggle"
-          type="button"
-          data-bs-toggle="dropdown"
-          aria-expanded="false"
-          :aria-label="`${store.userNickname || '내'} 계정 메뉴`"
-        >
-          {{ store.userNickname ? `${store.userNickname} 님` : '내 계정' }}
-        </button>
-
-        <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
-          <li>
-            <RouterLink class="dropdown-item" :to="{ name: 'profile' }">
-              내 프로필
-            </RouterLink>
-          </li>
-          <li>
-            <button class="dropdown-item" type="button" @click="store.logout()">
-              로그아웃
-            </button>
-          </li>
-        </ul>
-      </div>
+      <details v-if="store.isLogin" ref="accountMenu" class="account-menu account-details">
+        <summary>{{ store.userNickname ? `${store.userNickname}님` : '내 계정' }}</summary>
+        <div class="account-links">
+          <RouterLink :to="{ name: 'profile' }" @click="closeAccountMenu">내 프로필</RouterLink>
+          <button type="button" @click="closeAccountMenu(); store.logout()">로그아웃</button>
+        </div>
+      </details>
 
       <div v-else class="account-menu guest-links">
         <RouterLink :to="{ name: 'login' }">로그인</RouterLink>
@@ -66,17 +49,15 @@ const router = useRouter();
 const store = useMovieStore();
 const searchQuery = ref('');
 
+const accountMenu = ref(null);
+
+function closeAccountMenu() {
+  if (accountMenu.value) accountMenu.value.open = false;
+}
+
 async function searchMovies() {
   const query = searchQuery.value.trim();
-  if (!query) return;
-
-  try {
-    await store.getSearchMovies(query);
-    await router.push({ name: 'search' });
-    searchQuery.value = '';
-  } catch (error) {
-    console.error('영화 검색에 실패했습니다.', error);
-  }
+  if (query) await router.push({ name: 'search', query: { q: query } });
 }
 </script>
 
@@ -194,4 +175,27 @@ async function searchMovies() {
     font-size: 1.2rem;
   }
 }
+.account-details { position: relative; }
+.account-details summary { cursor: pointer; }
+.account-links {
+  position: absolute;
+  z-index: 10;
+  right: 0;
+  top: calc(100% + 8px);
+  display: grid;
+  min-width: 140px;
+  padding: 8px;
+  border: 1px solid #48556a;
+  border-radius: 10px;
+  background: #1e2535;
+}
+.account-links a, .account-links button {
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+.account-links a:hover, .account-links button:hover { background: #303c52; }
 </style>

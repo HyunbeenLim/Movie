@@ -46,6 +46,21 @@ def serialize_movie_list(request, movies):
 @api_view(['GET'])
 def index(request):
     movies = Movie.objects.all()
+    if request.query_params.get("latest") == "1":
+        latest = movies.order_by("-released_date", "id")[:5]
+        return Response(serialize_movie_list(request, latest))
+
+    if "ids" in request.query_params:
+        try:
+            ids = list(dict.fromkeys(int(value) for value in request.query_params["ids"].split(",")))
+        except ValueError:
+            return Response({"detail": "올바르지 않은 영화 번호입니다."}, status=400)
+        if len(ids) > 30:
+            return Response({"detail": "영화는 최대 30편까지 조회할 수 있습니다."}, status=400)
+        cards = serialize_movie_list(request, movies.filter(pk__in=ids))
+        by_id = {card["id"]: card for card in cards}
+        return Response([by_id[pk] for pk in ids if pk in by_id])
+
     if "page" not in request.query_params:
         return Response(serialize_movie_list(request, movies))
 
@@ -59,6 +74,10 @@ def index(request):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         movies = movies.filter(genres__id=genre_id)
+
+    query = request.query_params.get("q", "").strip()
+    if query:
+        movies = movies.filter(title__icontains=query)
 
     paginator = Paginator(movies.order_by("id"), 30)
     page = paginator.get_page(request.query_params["page"])
@@ -101,7 +120,7 @@ def movie_genre(request, genre_id):
 @api_view(['GET'])
 def movie_detail(request,movie_pk):
     if request.method == 'GET':
-        movie = Movie.objects.get(id=movie_pk)
+        movie = get_object_or_404(Movie.objects.prefetch_related("genres"), pk=movie_pk)
         serializer = MovieSerializer(movie)
         return Response(serializer.data)
 
@@ -199,23 +218,10 @@ def movie_like(request, movie_pk, preference):
 # 좋아요한 영화 출력
 # @permission_classes([IsAuthenticated])
 @api_view(['GET'])
-def liked_movies(request,user_id):
-    # user = request.user
-    temp_lst = UserMovieLike.objects.filter(user_id=user_id, like=1)
-    print(temp_lst)
-    liked_movie_ids = [
-        liked_id.movie_id for liked_id in temp_lst
-    ]
-    # print(liked_movie_ids)
-    print('liked_movie_ids 출력됨')
-    liked_movies_info = [
-        Movie.objects.get(pk=movie_id) for movie_id in liked_movie_ids
-    ]
-    # print(liked_movies_info)
-    print('liked_movies_info_출력됨')
-
-    serializer = MovieSerializer(liked_movies_info, many=True)
-    return Response(serializer.data)
+def liked_movies(request, user_id):
+    liked_ids = UserMovieLike.objects.filter(user_id=user_id, like=1).values("movie_id")
+    movies = Movie.objects.filter(pk__in=liked_ids).prefetch_related("genres").order_by("id")
+    return Response(MovieSerializer(movies, many=True).data)
 
 # 좋아요/싫어요 개수 출력
 @api_view(['GET'])

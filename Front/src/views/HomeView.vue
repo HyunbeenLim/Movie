@@ -1,6 +1,10 @@
 <template>
   <div class="home-background">
     <main class="container movie-home">
+      <div v-if="featuredError" class="taste-panel" role="alert">
+        <p>최신 개봉작을 불러오지 못했어요.</p>
+        <button type="button" class="btn btn-outline-light" @click="loadFeatured">다시 시도</button>
+      </div>
       <h2 v-if="featuredMovie" class="featured-section-title">최신 개봉작</h2>
       <section v-if="featuredMovie" class="featured" aria-label="최신작 소개">
         <div class="featured-copy">
@@ -55,7 +59,7 @@
         >
       </section>
 
-      <section class="taste-section" aria-label="내 취향 추천">
+      <section id="recommendations" class="taste-section" aria-label="내 취향 추천">
         <RecommendMovie
           v-if="store.isLogin && remainingRatings === 0 && recommendationMovies.length"
           :recommendation-movies="recommendationMovies"
@@ -71,7 +75,7 @@
             </RouterLink>
           </template>
 
-          <template v-else-if="remainingRatings > 0">
+          <template v-else-if="remainingRatings > 0 && !store.recommendationError">
             <p role="status">
               영화 <strong>{{ remainingRatings }}편</strong>을 더 평가하면 추천을 받을 수 있어요.
             </p>
@@ -80,6 +84,13 @@
             </RouterLink>
           </template>
 
+          <template v-else-if="store.recommendationError || cardError">
+            <p role="alert">추천 영화를 불러오지 못했어요.</p>
+            <button type="button" class="btn btn-outline-light" @click="retryRecommendation">
+              다시 시도
+            </button>
+          </template>
+          <p v-else-if="store.recommendationsIds?.length === 0">지금 추천할 수 있는 영화가 없어요.</p>
           <p v-else role="status">취향에 맞는 영화를 찾는 중이에요.</p>
         </div>
       </section>
@@ -135,19 +146,26 @@
 </template>
 
 <script setup>
+import axios from 'axios';
 import { computed, onMounted, ref, watch } from 'vue';
 import RecommendMovie from '@/components/Main/RecommendMovie.vue';
 import { useMovieStore } from '@/stores/counter';
 
 const store = useMovieStore();
 
-const sortedMovies = computed(() =>
-  [...store.movies].sort((a, b) =>
-    (b.released_date || '').localeCompare(a.released_date || '')
-  )
-);
+const featuredMovies = ref([]);
+const featuredError = ref(false);
 
-const featuredMovies = computed(() => sortedMovies.value.slice(0, 5));
+async function loadFeatured() {
+  featuredError.value = false;
+  try {
+    const { data } = await axios.get(`${store.API_URL}movies/`, { params: { latest: 1 } });
+    featuredMovies.value = data;
+  } catch {
+    featuredError.value = true;
+  }
+}
+
 const featuredIndex = ref(0);
 const featuredMovie = computed(() => featuredMovies.value[featuredIndex.value]);
 
@@ -164,20 +182,39 @@ const remainingRatings = computed(() =>
   Math.max(0, 10 - store.like_unlike_total)
 );
 
-const recommendationMovies = computed(() => {
-  const moviesById = new Map(store.movies.map(movie => [movie.id, movie]));
-  return (store.recommendationsIds ?? []).map(id => moviesById.get(id)).filter(Boolean);
-});
+const recommendationMovies = ref([]);
+const cardError = ref(false);
+const cardRetry = ref(0);
 
-onMounted(() => {
-  store.getMovies();
+function retryRecommendation() {
+  cardRetry.value++;
   store.getRecommendations();
-});
+}
 
-watch(() => store.isLogin, (isLogin) => {
-  store.getMovies();
-  if (isLogin) store.getRecommendations();
-});
+watch([() => store.recommendationsIds, () => store.Token, cardRetry], async ([ids, token], _, onCleanup) => {
+  const controller = new AbortController();
+  onCleanup(() => controller.abort());
+  recommendationMovies.value = [];
+  cardError.value = false;
+  if (!token || !ids?.length) return;
+
+  try {
+    const { data } = await axios.get(`${store.API_URL}movies/`, {
+      params: { ids: ids.join(',') },
+      headers: { Authorization: `Token ${token}` },
+      signal: controller.signal,
+    });
+    if (!controller.signal.aborted) {
+      recommendationMovies.value = data;
+      cardError.value = !data.length;
+    }
+  } catch {
+    if (!controller.signal.aborted) cardError.value = true;
+  }
+}, { immediate: true });
+
+onMounted(loadFeatured);
+watch(() => store.Token, token => { if (token) store.getRecommendations(); }, { immediate: true });
 </script>
 
 <style scoped>

@@ -5,7 +5,7 @@ import router from '@/router'
 
 export const useMovieStore = defineStore('movie', () => {
 
-const API_URL = 'http://127.0.0.1:8000/'
+const API_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '') + '/'
 const Token = ref(null)
 const userId = ref(null)
 const userName = ref(null)
@@ -74,70 +74,23 @@ const getGenreMovies = function (selectedGenreId) {
   );
 };
 
-// 회원가입 요청
-const createSignUp = function (payload) {
-  const { username, email, password1, password2, nickname } = payload
-  console.log('시작!!!!!!')
-  if (password1 !== password2) {
-    alert('비밀번호가 일치하지 않습니다')
-    return
-  }
-
-  const finalpayload = {
-    username: username,
-    email: email,
-    password: password1,
-    nickname: nickname,
-  }
-
-  axios({
-    method:'post',
-    url: `${API_URL}accounts/signup/`,
-    data: finalpayload
-  }) 
-  .then(res => {
-    console.log('회원가입 성공!')
-    Token.value = res.data.key
-    console.log(res.data)
-    logIn({'username':username, 'password':password1})
-    router.push({name: 'home'})
+const createSignUp = async function ({ username, email, password1, nickname }) {
+  await axios.post(`${API_URL}accounts/signup/`, {
+    username, email, password: password1, nickname,
   })
-  .catch(err => {
-    console.log(err)
-  })
+  await logIn({ username, password: password1 })
 }
 
-// 로그인 요청
-const logIn = function (payload) {
-  const { username, password } = payload
-
-  axios({
-    method:'post',
-    url: `${API_URL}dj-rest-auth/login/`,
-    data: {
-      username, password
-    }
-  }) 
-  .then(res => {
-    console.log('로그인 성공!')
-    Token.value = res.data.key
-    userId.value = res.data.user_id
-    userName.value = res.data.user_name
-    userEmail.value = res.data.user_email
-    userNickname.value = res.data.nickname
-    console.log(res.data)
-    console.log('유저 정보 받아오기')
-    fetchUserInfo()
-    
-    // fetchLikedMovies()
-    movies.value = []; // 영화 목록 초기화
-    getMovies()
-    router.push({name: 'home'})
-  })
-  .catch(err => {
-    console.log(err)
-  })
+const logIn = async function (payload) {
+  const { data } = await axios.post(`${API_URL}dj-rest-auth/login/`, payload)
+  userId.value = data.user_id
+  userName.value = data.user_name
+  userEmail.value = data.user_email
+  userNickname.value = data.nickname
+  Token.value = data.key
+  await router.push({ name: 'home' })
 }
+
 // 유저 이름과 이메일 정보 갱신을 위한 요청
 const fetchUserInfo = async function() {
   if (!Token.value || !userId.value) return
@@ -205,7 +158,6 @@ const logout = function() {
     recommendationsIds.value = null; // 협업 필터링 영화 목록 초기화
     like_unlike_total.value = 0
     lastRecommendationCount.value = 0;
-    getMovies()
     console.log('로그아웃 성공')
     router.push({name: 'home'})
   })
@@ -396,6 +348,7 @@ const recommendationsIds = ref(null)
 const like_unlike_total = ref(0)
 const lastRecommendationCount = ref(0);
 let recommendationRequest = null;
+const recommendationError = ref(false);
 const getRecommendations = async function () {
   const token = Token.value;
   if (!token) return;
@@ -403,6 +356,7 @@ const getRecommendations = async function () {
   const headers = { Authorization: `Token ${token}` };
 
   try {
+    recommendationError.value = false;
     const { data } = await axios.get(`${API_URL}movies/liked/count/`, { headers });
     if (Token.value !== token) return;
 
@@ -435,7 +389,7 @@ const getRecommendations = async function () {
       }
     }
   } catch (error) {
-    console.error('추천을 불러오지 못했습니다.', error);
+    if (Token.value === token) recommendationError.value = true;
   }
 };
 
@@ -447,7 +401,7 @@ const getRecommendations = async function () {
     userReviews, fetchUserReviews, userId, userName, deleteReview,
     fetchLikedMovies,searchMovieIds, getSearchMovies,updateReview,
     userEmail, fetchUserInfo, fetchOtherInfo, userData, updateUserInfo,
-    getLikedGenreCount, topGenreId, getRecommendations,
+    getLikedGenreCount, topGenreId, getRecommendations, recommendationError,
     like_unlike_total, genreCountList, recommendationsIds, userNickname, lastRecommendationCount,
    }
-},{persist: true,},)
+}, { persist: { pick: ["Token", "userId", "userName", "userEmail", "userNickname", "recommendationsIds", "like_unlike_total", "lastRecommendationCount"] } })

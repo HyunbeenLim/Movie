@@ -1,8 +1,9 @@
 <template>
-  <div class="container">
+  <div class="container py-4">
     <UserInfo />
+    <p v-if="!likeMovies.length">아직 좋아요를 누른 영화가 없어요.</p>
     <UserLikeMovie 
-    v-if="likeMovies"
+    v-if="likeMovies.length"
     :like-movies="likeMovies"
     />
     <UserReview v-if="store.userId"
@@ -12,22 +13,16 @@
 
 <script setup>
 import { useMovieStore } from '@/stores/counter';
-import { ref, onMounted, computed, watch } from 'vue'
-import { useRoute } from 'vue-router'
-import { RouterLink } from 'vue-router';
-
+import { computed, onMounted } from 'vue';
 import UserInfo from '@/components/Profile/UserInfo.vue';
 import UserLikeMovie from '@/components/Profile/UserLikeMovie.vue';
 import UserReview from '@/components/Profile/UserReview.vue';
-const route = useRoute()
-const userId = ref(route.params.userId)
-const store = useMovieStore()
-const likeMovies = computed(() => {
-  const movies = store.movies?.filter(movie => movie.is_liked == true)
-  console.log(movies)
-  return movies
-})
 
+const store = useMovieStore();
+const likeMovies = computed(() => store.likedMovies ?? []);
+onMounted(() => {
+  if (store.userId) store.fetchLikedMovies(store.userId);
+});
 </script>
 
 <style scoped>

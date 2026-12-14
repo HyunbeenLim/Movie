@@ -1,11 +1,11 @@
 <template>
-  <div class="container d-flex justify-content-center align-items-center vh-100">
+  <div class="container d-flex justify-content-center align-items-center py-5">
     <div class="card p-5 shadow-lg login-card">
       <h1 class="text-center mb-4">로그인</h1>
       <form @submit.prevent="logIn">
         <!-- Username -->
         <div class="mb-4">
-          <label for="username" class="form-label">ID</label>
+          <label for="username" class="form-label">아이디</label>
           <input
             type="text"
             id="username"
@@ -17,7 +17,7 @@
         </div>
         <!-- Password -->
         <div class="mb-4">
-          <label for="password" class="form-label">Password</label>
+          <label for="password" class="form-label">비밀번호</label>
           <input
             type="password"
             id="password"
@@ -27,8 +27,9 @@
           />
           <div v-if="submitted && !password" class="invalid-feedback">비밀번호를 입력해주세요.</div>
         </div>
+        <p v-if="serverError" class="text-danger" role="alert">{{ serverError }}</p>
         <!-- Submit Button -->
-        <button type="submit" class="btn btn-dark btn-lg w-100">Log In</button>
+        <button type="submit" :disabled="pending" class="btn btn-dark btn-lg w-100">로그인</button>
       </form>
     </div>
   </div>
@@ -43,7 +44,12 @@ const username = ref("");
 const password = ref("");
 const submitted = ref(false);
 
-const logIn = () => {
+const pending = ref(false);
+const serverError = ref('');
+
+const logIn = async () => {
+  if (pending.value) return;
+  serverError.value = '';
   submitted.value = true;
   if (!username.value || !password.value) {
     console.log("입력값 확인 필요");
@@ -54,7 +60,16 @@ const logIn = () => {
     username: username.value,
     password: password.value,
   };
-  store.logIn(payload);
+  pending.value = true;
+  try {
+    await store.logIn(payload);
+  } catch (error) {
+    serverError.value = error.response?.status === 400
+      ? '아이디 또는 비밀번호를 확인해 주세요.'
+      : '서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.';
+  } finally {
+    pending.value = false;
+  }
 };
 </script>
 
@@ -67,7 +82,7 @@ const logIn = () => {
 /* 로그인 카드 */
 .login-card {
   width: 100%;
-  max-width: 1000px; /* 최대 너비 설정 */
+  max-width: 480px; /* 최대 너비 설정 */
   height: auto;
   border-radius: 12px;
   background-color: #fff; /* 흰색 배경 */
