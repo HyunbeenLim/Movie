@@ -2,7 +2,7 @@
   <main class="profile">
     <div class="container profile-inner">
       <header class="profile-header">
-        <h1>{{ store.userNickname || store.userName || '내' }}{{ store.userNickname || store.userName ? '님의 프로필' : ' 프로필' }}</h1>
+        <h1>{{ store.userNickname || store.userName || '내' }}{{ store.userNickname || store.userName ? ' 님의 프로필' : ' 프로필' }}</h1>
         <RouterLink class="profile-action" :to="{ name: 'update' }">프로필 수정</RouterLink>
       </header>
 

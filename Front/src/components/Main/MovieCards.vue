@@ -82,8 +82,8 @@ small { color: #c1c9d7; }
 .rating-buttons svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
 .rating-buttons .thumb-down { transform: rotate(180deg); }
 .rating-buttons button:hover { color: #fff; }
-.rating-buttons button[aria-pressed="true"] { color: #f3d39b; }
-.rating-buttons button[aria-pressed="true"] svg { fill: currentColor; stroke: #f3d39b; }
+.rating-buttons button[aria-pressed="true"] { color: #fff; }
+.rating-buttons button[aria-pressed="true"] svg { fill: currentColor; stroke: #fff; }
 @media (max-width: 991px) { .poster-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 575px) { .poster-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

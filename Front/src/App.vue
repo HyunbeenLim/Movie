@@ -23,7 +23,7 @@
       </form>
 
       <details v-if="store.isLogin" ref="accountMenu" class="account-menu account-details">
-        <summary>{{ store.userNickname ? `${store.userNickname}님` : '내 계정' }}</summary>
+        <summary>{{ store.userNickname ? `${store.userNickname}` : '내 계정' }}</summary>
         <div class="account-links">
           <RouterLink :to="{ name: 'profile' }" @click="closeAccountMenu">내 프로필</RouterLink>
           <button type="button" @click="closeAccountMenu(); store.logout()">로그아웃</button>
