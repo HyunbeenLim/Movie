@@ -31,7 +31,7 @@
             <MovieCards
               v-else-if="section.items.length"
               :movies="visibleItems(section)"
-              :show-ratings="isOwn"
+              :show-ratings="isOwn && section.key === 'recommended'"
               @rated="updateLikedMovies"
             />
             <div v-else>
