@@ -52,6 +52,6 @@ npm run dev
 |---|---|
 | 백엔드 DB 구조가 바뀜. 예를 들어 영화 모델에 필드가 추가되고 `migrations/`에 새 파일이 생김 | `Back`에서 `python manage.py migrate` |
 | 초기 데이터 파일이 바뀜. 예를 들어 `movies.json`에 새 영화가 추가됨 | `Back`에서 `python manage.py loaddata movies` |
-| 사이트에서 좋아요를 누르거나 리뷰를 작성함 | 바로 DB에 저장돼서 별도 명령이 필요 없어 |
+| 사이트에서 좋아요를 누르거나 리뷰를 작성함 | 바로 DB에 저장돼서 별도 명령이 필요 없음 |
 | `Back/requirements.txt`가 바뀜 | 가상환경을 켠 상태로 `Back`에서 `python -m pip install -r requirements.txt` |
 | `Front/package.json`이나 `package-lock.json`이 바뀜 | `Front`에서 `npm install` |
