@@ -17,4 +17,9 @@ const store = useMovieStore();
 h2 { display: flex; align-items: center; gap: 16px; text-align: center; font-size: clamp(1.2rem, 3vw, 1.65rem); font-weight: 700; }
 h2::before, h2::after { content: ''; flex: 1; height: 1px; background: #657087; }
 p { color: #cbd4e4; }
+:deep(.poster-grid) {
+  max-width: 1000px;
+  margin-inline: auto;
+  gap: clamp(20px, 4vw, 32px) clamp(14px, 3vw, 28px);
+}
 </style>

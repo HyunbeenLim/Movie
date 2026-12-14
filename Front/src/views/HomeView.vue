@@ -255,7 +255,9 @@ watch(() => store.Token, token => { if (token) store.getRecommendations(); }, { 
   letter-spacing: -0.02em;
 }
 
-.featured-date,
+.featured-date {
+  color: #979da7;
+}
 .featured-overview,
 .taste-hint {
   color: #d1d7e4;
@@ -264,6 +266,7 @@ watch(() => store.Token, token => { if (token) store.getRecommendations(); }, { 
 .featured-date,
 .featured-overview {
   margin-bottom: 12px;
+
 }
 
 .featured-overview {

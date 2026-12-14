@@ -18,9 +18,6 @@
       <p v-if="store.isLogin && store.like_unlike_total < 10" class="catalog-hint">
         첫 추천까지 {{ 10 - store.like_unlike_total }}편
       </p>
-      <RouterLink v-else-if="store.isLogin" class="catalog-hint" :to="{ name: 'home', hash: '#recommendations' }">
-        내 추천 보기
-      </RouterLink>
 
       <p v-if="loading" role="status">영화 목록을 불러오는 중이에요.</p>
       <div v-else-if="error" role="alert">
