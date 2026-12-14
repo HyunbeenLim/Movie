@@ -10,7 +10,6 @@
       <details v-for="section in sections" :key="section.key" @toggle="openSection(section.key, $event)">
         <summary>
           <span>{{ section.title }}</span>
-          <span v-if="section.loaded && !section.error" class="section-count">{{ section.items.length }}</span>
           <span class="disclosure-chevron" aria-hidden="true"></span>
         </summary>
         <div class="profile-section">
@@ -21,7 +20,7 @@
           </div>
           <template v-else-if="section.loaded">
             <ul v-if="section.key === 'reviews' && section.items.length" class="review-list">
-              <li v-for="review in section.items" :key="review.id">
+              <li v-for="review in visibleItems(section)" :key="review.id">
                 <RouterLink :to="{ name: 'moviedetail', params: { movieId: review.movie.id } }">
                   {{ review.movie.title }}
                 </RouterLink>
@@ -31,7 +30,7 @@
             </ul>
             <MovieCards
               v-else-if="section.items.length"
-              :movies="section.items"
+              :movies="visibleItems(section)"
               :show-ratings="isOwn"
               @rated="updateLikedMovies"
             />
@@ -43,6 +42,19 @@
                 영화 둘러보기
               </RouterLink>
             </div>
+            <nav
+              v-if="pageCount(section) > 1"
+              class="profile-pagination"
+              :aria-label="section.title + ' 페이지'"
+            >
+              <button type="button" class="profile-action" :disabled="section.page === 1" @click="section.page--">
+                이전
+              </button>
+              <span aria-live="polite">{{ section.page }} / {{ pageCount(section) }}</span>
+              <button type="button" class="profile-action" :disabled="section.page === pageCount(section)" @click="section.page++">
+                다음
+              </button>
+            </nav>
           </template>
         </div>
       </details>
@@ -64,10 +76,20 @@ const props = defineProps({
 
 const store = useMovieStore();
 const sections = reactive([
-  { key: 'liked', title: '좋아요한 영화', empty: '아직 좋아요한 영화가 없어요.' },
+  { key: 'liked', pageSize: 10, title: '좋아요한 영화', empty: '아직 좋아요한 영화가 없어요.' },
   { key: 'recommended', title: '나를 위한 영화 추천', empty: '지금 추천할 수 있는 영화가 없어요.' },
-  { key: 'reviews', title: '내가 쓴 리뷰', empty: '아직 남긴 리뷰가 없어요.' },
-].filter(section => props.isOwn || section.key !== 'recommended').map(section => ({ ...section, items: [], open: false, loading: false, loaded: false, error: '' })));
+  { key: 'reviews', pageSize: 5, title: props.isOwn ? '내가 쓴 리뷰' : '작성한 리뷰', empty: '아직 남긴 리뷰가 없어요.' },
+].filter(section => props.isOwn || section.key !== 'recommended').map(section => ({ ...section, items: [], page: 1, open: false, loading: false, loaded: false, error: '' })));
+
+function pageCount(section) {
+  return section.pageSize ? Math.max(1, Math.ceil(section.items.length / section.pageSize)) : 1;
+}
+
+function visibleItems(section) {
+  if (!section.pageSize) return section.items;
+  const start = (section.page - 1) * section.pageSize;
+  return section.items.slice(start, start + section.pageSize);
+}
 
 async function loadSection(key) {
   const section = sections.find(item => item.key === key);
@@ -89,6 +111,7 @@ async function loadSection(key) {
       const { data } = await axios.get(`${store.API_URL}movies/${endpoint}/${props.userId}/`, { headers });
       section.items = key === 'liked' ? data.map(movie => ({ ...movie, is_liked: true })) : data;
     }
+    section.page = Math.min(section.page, pageCount(section));
     section.loaded = true;
   } catch {
     section.error = '목록을 불러오지 못했어요.';
@@ -108,6 +131,7 @@ function updateLikedMovies(movie) {
   const index = liked.items.findIndex(item => item.id === movie.id);
   if (movie.is_liked && index === -1) liked.items.unshift(movie);
   if (!movie.is_liked && index !== -1) liked.items.splice(index, 1);
+  liked.page = Math.min(liked.page, pageCount(liked));
 }
 
 watch(() => store.recommendationsIds, () => {
@@ -128,11 +152,7 @@ watch(() => store.recommendationsIds, () => {
   flex-wrap: wrap;
   align-items: center;
   gap: 16px;
-  padding: clamp(20px, 4vw, 34px);
   margin-bottom: 24px;
-  border: 1px solid #49566c;
-  border-radius: 18px;
-  background: linear-gradient(120deg, #1c2536, #303d55);
 }
 .profile-monogram {
   display: grid;
@@ -172,7 +192,6 @@ summary {
 summary::-webkit-details-marker { display: none; }
 summary:hover { color: #fff; }
 summary:focus-visible { outline: 2px solid #c6d3ea; outline-offset: -4px; border-radius: 14px; }
-.section-count { color: #ced8eb; font-size: .85rem; }
 .disclosure-chevron {
   width: 8px;
   height: 8px;
@@ -194,6 +213,14 @@ details[open] .disclosure-chevron { transform: rotate(225deg); }
   text-decoration: none;
 }
 .profile-action:hover { background: #414f66; }
+.profile-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+.profile-pagination button:disabled { opacity: .45; cursor: default; }
 .review-list { padding: 0; margin: 0; list-style: none; }
 .review-list li + li { border-top: 1px solid #485469; margin-top: 14px; padding-top: 14px; }
 .review-list a { color: inherit; font-weight: 700; text-underline-offset: 3px; }
