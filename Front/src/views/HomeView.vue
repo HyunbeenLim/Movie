@@ -9,7 +9,7 @@
       <section v-if="featuredMovie" class="featured" aria-label="최신작 소개">
         <div class="featured-copy">
           <h1>{{ featuredMovie.title }}</h1>
-          <p class="featured-date">{{ featuredMovie.released_date }} 개봉</p>
+          <p v-if="featuredMovie.released_date" class="featured-date">{{ featuredMovie.released_date.replaceAll('-', '.') }} 개봉</p>
           <p v-if="featuredMovie.overview" class="featured-overview">
             {{ featuredMovie.overview }}
           </p>
