@@ -21,9 +21,9 @@
             <h1>{{ movie.title }}</h1>
 
             <div class="detail-meta">
-              <span v-if="movie.released_date">{{ movie.released_date }} 개봉</span>
-              <span v-if="movie.avg_rating != null">평균 평점 {{ movie.avg_rating }}</span>
-              <span v-if="movie.language">언어 {{ movie.language }}</span>
+              <span v-if="movie.released_date">{{ movie.released_date.replaceAll('-', '.') }} 개봉</span>
+              <span v-if="movie.avg_rating != null">평점 {{ ratingFormat.format(movie.avg_rating) }}</span>
+              <span v-if="movie.language">{{ languageLabel(movie.language) }}</span>
             </div>
 
             <ul v-if="movie.genres?.length" class="genre-list">
@@ -44,6 +44,8 @@
               {{ showTrailer ? '예고편 닫기' : '예고편 보기' }}
             </button>
           </div>
+
+          <MovieRatingButtons :key="movie.id" class="detail-rating" :movie="movie" />
         </section>
 
         <iframe
@@ -141,10 +143,21 @@
 import axios from 'axios';
 import { ref, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
+import MovieRatingButtons from '@/components/Main/MovieRatingButtons.vue';
 import { useMovieStore } from '@/stores/counter';
 
 const route = useRoute();
 const store = useMovieStore();
+const languageNames = new Intl.DisplayNames(['ko'], { type: 'language' });
+const ratingFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 4 });
+
+function languageLabel(code) {
+  try {
+    return languageNames.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
 
 const movie = ref(null);
 const loading = ref(true);
@@ -240,6 +253,7 @@ watch(
     try {
       const { data } = await axios.get(`${store.API_URL}movies/${movieId}/`, {
         signal: controller.signal,
+        headers: store.Token ? { Authorization: `Token ${store.Token}` } : {},
       });
       if (controller.signal.aborted) return;
 
@@ -287,12 +301,21 @@ watch(
 }
 
 .detail-hero {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: clamp(16px, 4vw, 40px);
   padding: clamp(16px, 4vw, 32px);
+  padding-bottom: 64px;
   border-radius: 16px;
   background: #202a3b;
+}
+
+.detail-rating {
+  position: absolute;
+  right: clamp(16px, 4vw, 32px);
+  bottom: 12px;
+  text-align: right;
 }
 
 .detail-poster {

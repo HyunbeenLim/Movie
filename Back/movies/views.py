@@ -118,11 +118,15 @@ def movie_genre(request, genre_id):
         return Response(serialize_movie_list(request, movies))
 
 @api_view(['GET'])
-def movie_detail(request,movie_pk):
-    if request.method == 'GET':
-        movie = get_object_or_404(Movie.objects.prefetch_related("genres"), pk=movie_pk)
-        serializer = MovieSerializer(movie)
-        return Response(serializer.data)
+def movie_detail(request, movie_pk):
+    movie = get_object_or_404(Movie.objects.prefetch_related("genres"), pk=movie_pk)
+    ratings = {}
+    if request.user.is_authenticated:
+        ratings = dict(
+            UserMovieLike.objects.filter(user=request.user, movie=movie)
+            .values_list("movie_id", "like")
+        )
+    return Response(MovieListSerializer(movie, context={"ratings": ratings}).data)
 
 @api_view(['GET', 'POST'])
 @authentication_classes([TokenAuthentication, BasicAuthentication])
