@@ -61,17 +61,6 @@
 
         <MovieStars :key="movie.id" :movie="movie" @changed="updateScore" />
 
-        <section v-if="movie.similar.length" class="review-section">
-          <div class="section-heading">
-            <h2>〈{{ movie.title }}〉를 좋아하셨다면</h2>
-            <div v-if="movie.similar.length > 5" class="arrows">
-              <button aria-label="이전 유사 영화" :disabled="!offset" @click="offset = 0">←</button>
-              <button aria-label="다음 유사 영화" :disabled="!!offset" @click="offset = 5">→</button>
-            </div>
-          </div>
-          <MovieCards :movies="movie.similar.slice(offset, offset + 5)" />
-        </section>
-
         <section class="review-section">
           <div class="section-heading">
             <h2>한줄평 {{ store.reviews.length }}개</h2>
@@ -157,7 +146,18 @@
               <button :disabled="page === pages" @click="page++">다음</button>
             </nav>
           </template>
-        </section>
+          </section>
+
+                  <section v-if="movie.similar.length" class="review-section">
+            <div class="section-heading">
+              <h2>{{ movie.title }}, 좋아하셨다면</h2>
+              <div v-if="movie.similar.length > 5" class="arrows">
+                <button aria-label="이전 유사 영화" :disabled="!offset" @click="offset = 0">←</button>
+                <button aria-label="다음 유사 영화" :disabled="!!offset" @click="offset = 5">→</button>
+              </div>
+            </div>
+            <MovieCards :movies="movie.similar.slice(offset, offset + 5)" />
+          </section>
       </template>
     </div>
   </main>
