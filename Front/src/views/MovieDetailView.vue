@@ -63,7 +63,7 @@
 
         <section class="review-section">
           <div class="section-heading">
-            <h2>한줄평 {{ store.reviews.length }}개</h2>
+            <h2>한줄평</h2>
             <select v-model="sort" aria-label="한줄평 정렬" class="form-select" @change="page = 1">
               <option value="latest">최신순</option>
               <option value="helpful">도움돼요순</option>
@@ -497,9 +497,7 @@ time, .review-actions small { color:#b7c2d5; font-size:.82rem; }
   padding: 18px 0;
   border-bottom: 1px solid #46516a;
 }
-.review-card:first-of-type {
-  border-top: 1px solid #46516a;
-}
+
 
 .review-card p {
   margin: 0;
