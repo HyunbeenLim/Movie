@@ -11,6 +11,22 @@ import OtherProfileView from '@/views/OtherProfileView.vue'
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   scrollBehavior(to, _from, savedPosition) {
+    if (savedPosition && ['movie', 'search'].includes(to.name)) {
+      // Wait for the posters to create enough height before restoring the scroll.
+      return new Promise(resolve => {
+        function restore() {
+          const list = document.querySelector('.catalog')
+          if (!list || router.currentRoute.value !== to) return resolve(false)
+          if (list.getAttribute('aria-busy') !== 'true') return resolve(savedPosition)
+          const observer = new MutationObserver(() => {
+            observer.disconnect()
+            restore()
+          })
+          observer.observe(list, { attributes: true, attributeFilter: ['aria-busy'] })
+        }
+        restore()
+      })
+    }
     if (savedPosition) return savedPosition
     if (to.hash) return { el: to.hash }
     return { top: 0 }

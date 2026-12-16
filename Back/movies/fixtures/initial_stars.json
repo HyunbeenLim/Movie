@@ -1,0 +1,56 @@
+[
+  {
+    "model": "movies.starrating",
+    "pk": 1,
+    "fields": {
+      "user": 1,
+      "movie": 1184918,
+      "score": 2.0
+    }
+  },
+  {
+    "model": "movies.starrating",
+    "pk": 2,
+    "fields": {
+      "user": 3,
+      "movie": 11,
+      "score": 2.0
+    }
+  },
+  {
+    "model": "movies.starrating",
+    "pk": 3,
+    "fields": {
+      "user": 1,
+      "movie": 299536,
+      "score": 5.0
+    }
+  },
+  {
+    "model": "movies.starrating",
+    "pk": 4,
+    "fields": {
+      "user": 1,
+      "movie": 1084736,
+      "score": 4.0
+    }
+  },
+  {
+    "model": "movies.starrating",
+    "pk": 5,
+    "fields": {
+      "user": 2,
+      "movie": 693134,
+      "score": 5.0
+    }
+  },
+  {
+    "model": "movies.starrating",
+    "pk": 6,
+    "fields": {
+      "user": 2,
+      "movie": 424694,
+      "score": 5.0
+    }
+  }
+]

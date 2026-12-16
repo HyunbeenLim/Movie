@@ -49,14 +49,20 @@ class GenreListSerializer(serializers.ModelSerializer):
 
 class ReviewSerializer(serializers.ModelSerializer):
     username = serializers.ReadOnlyField(source='user.username')
+    nickname = serializers.ReadOnlyField(source='user.nickname')
+    rating = serializers.FloatField(source='current_score', read_only=True, default=None)
+    helpful = serializers.BooleanField(read_only=True, default=False)
+    helpful_count = serializers.IntegerField(read_only=True, default=0)
+    content = serializers.CharField(max_length=200)
 
     class Meta:
         model = Review
-        fields = ['id', 'movie', 'user', 'username', 'content', 'rating', 'created_at']
+        fields = ['id', 'movie', 'user', 'username', 'nickname', 'helpful', 'helpful_count', 'content', 'rating', 'created_at']
         read_only_fields = ['user', 'movie']
 
 class ReviewWithMovieSerializer(serializers.ModelSerializer):
     movie = MovieSerializer()
+    rating = serializers.FloatField(source='current_score', read_only=True, default=None)
 
     class Meta:
         model = Review

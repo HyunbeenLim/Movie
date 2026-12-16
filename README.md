@@ -12,12 +12,25 @@ py -3 -m venv .venv
 source .venv/Scripts/activate
 python -m pip install -r requirements.txt
 python manage.py migrate
-python manage.py loaddata accounts movies
+python manage.py loaddata accounts movies initial_stars
+python manage.py train_movie_model
 python manage.py runserver
 ```
 
 이후 같은 DB를 사용할 때는 `Back` 폴더에서 가상환경을 활성화한 뒤
 `python manage.py runserver`로 실행합니다.
+
+기존 DB에서 북마크와 별점 분리 기능을 처음 적용할 때는 아래 두 명령만 추가로 실행합니다.
+기존 리뷰와 원래 점수는 유지하고, 같은 사람이 같은 영화에 여러 점수를 남겼다면 가장 최근 점수를 현재 별점으로 사용합니다.
+초기 데이터는 다시 불러오지 마세요.
+
+```bash
+python manage.py migrate
+python manage.py train_movie_model
+```
+
+학습 명령은 β의 영화별 열벡터 간 코사인 유사도를 계산해 유사작을 최대 10편씩 모델 파일에 함께 저장합니다.
+학습 데이터가 없는 작품에는 유사작이 표시되지 않습니다. 별점과 북마크는 기존 개인화 추천의 입력에 포함되지 않습니다.
 
 ### 2. 프런트엔드
 

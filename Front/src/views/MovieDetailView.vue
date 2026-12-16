@@ -1,7 +1,8 @@
 <template>
   <main class="movie-detail">
     <div class="container detail-content">
-      <RouterLink class="back-link" :to="{ name: 'movie' }">
+      <button v-if="fromCatalog" class="back-link return" @click="router.back()">← 목록으로 돌아가기</button>
+      <RouterLink v-else class="back-link" :to="{ name: 'movie' }">
         ← 영화 둘러보기
       </RouterLink>
 
@@ -43,6 +44,7 @@
             >
               {{ showTrailer ? '예고편 닫기' : '예고편 보기' }}
             </button>
+            <BookmarkButton :movie="movie" detail />
           </div>
 
           <MovieRatingButtons :key="movie.id" class="detail-rating" :movie="movie" />
@@ -57,29 +59,41 @@
           allowfullscreen
         ></iframe>
 
+        <MovieStars :key="movie.id" :movie="movie" @changed="updateScore" />
+
+        <section v-if="movie.similar.length" class="review-section">
+          <div class="section-heading">
+            <h2>〈{{ movie.title }}〉를 좋아하셨다면</h2>
+            <div v-if="movie.similar.length > 5" class="arrows">
+              <button aria-label="이전 유사 영화" :disabled="!offset" @click="offset = 0">←</button>
+              <button aria-label="다음 유사 영화" :disabled="!!offset" @click="offset = 5">→</button>
+            </div>
+          </div>
+          <MovieCards :movies="movie.similar.slice(offset, offset + 5)" />
+        </section>
+
         <section class="review-section">
-          <h2>한줄평</h2>
+          <div class="section-heading">
+            <h2>한줄평 {{ store.reviews.length }}개</h2>
+            <select v-model="sort" aria-label="한줄평 정렬" class="form-select" @change="page = 1">
+              <option value="latest">최신순</option>
+              <option value="helpful">도움돼요순</option>
+            </select>
+          </div>
 
           <form v-if="store.isLogin" class="review-form" @submit.prevent="saveReview">
-            <label for="review-rating">별점</label>
-            <select id="review-rating" v-model.number="draft.rating" class="form-select" required>
-              <option disabled value="">별점을 선택해 주세요</option>
-              <option v-for="rating in 5" :key="rating" :value="rating">
-                {{ '★'.repeat(rating) }}
-              </option>
-            </select>
-
             <label for="review-content">한줄평</label>
             <textarea
               id="review-content"
               v-model.trim="draft.content"
               class="form-control"
-              rows="3"
+              rows="3" maxlength="200"
               placeholder="이 영화 어땠나요?"
               required
             ></textarea>
 
             <div class="review-actions">
+              <small>{{ draft.content.length }} / 200</small>
               <button type="submit" class="btn btn-light" :disabled="saving">
                 {{ editingId === null ? '한줄평 남기기' : '수정 저장' }}
               </button>
@@ -104,20 +118,25 @@
           <template v-if="reviewsReady">
             <p v-if="!store.reviews.length" class="review-hint">아직 한줄평이 없어요.</p>
 
-            <article v-for="review in store.reviews" :key="review.id" class="review-card">
+            <article v-for="review in visibleReviews" :key="review.id" class="review-card">
               <div class="review-header">
                 <RouterLink
                   :to="isOwnReview(review)
                     ? { name: 'profile' }
                     : { name: 'otherprofile', params: { userId: review.user } }"
                 >
-                  {{ review.username }}
+                  {{ review.nickname || review.username }}
                 </RouterLink>
-                <span class="review-rating">★ {{ review.rating }} / 5</span>
+                <time>{{ review.created_at.slice(0,10).replaceAll('-', '.') }}</time>
+                <span v-if="review.rating != null" class="review-rating">★ {{ review.rating }} / 5</span>
               </div>
 
               <p>{{ review.content }}</p>
 
+              <button class="helpful" :aria-pressed="review.helpful"
+                :disabled="isOwnReview(review) || review.pending" @click="vote(review)">
+                {{ review.helpful ? '♥' : '♡' }} 도움돼요 {{ review.helpful_count }}
+              </button>
               <div v-if="isOwnReview(review)" class="review-actions">
                 <button type="button" class="btn btn-sm btn-outline-light" @click="editReview(review)">
                   수정
@@ -132,6 +151,11 @@
                 </button>
               </div>
             </article>
+            <nav v-if="pages > 1" class="arrows" aria-label="한줄평 페이지">
+              <button :disabled="page === 1" @click="page--">이전</button>
+              {{ page }} / {{ pages }}
+              <button :disabled="page === pages" @click="page++">다음</button>
+            </nav>
           </template>
         </section>
       </template>
@@ -141,8 +165,11 @@
 
 <script setup>
 import axios from 'axios';
-import { ref, watch } from 'vue';
-import { RouterLink, useRoute } from 'vue-router';
+import BookmarkButton from '@/components/Main/BookmarkButton.vue';
+import MovieCards from '@/components/Main/MovieCards.vue';
+import MovieStars from '@/components/Main/MovieStars.vue';
+import { computed, ref, watch } from 'vue';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 import MovieRatingButtons from '@/components/Main/MovieRatingButtons.vue';
 import { useMovieStore } from '@/stores/counter';
 
@@ -165,29 +192,68 @@ const movieError = ref('');
 const showTrailer = ref(false);
 const reviewsReady = ref(false);
 const reviewError = ref('');
-const draft = ref({ rating: '', content: '' });
+const draft = ref({ content: '' });
 const editingId = ref(null);
 const deletingId = ref(null);
 const saving = ref(false);
+
+const router = useRouter();
+const fromCatalog = computed(() => {
+  const back = router.options.history.state.back;
+  return route.params.movieId && back && ['movie', 'search'].includes(router.resolve(back).name);
+});
+const offset = ref(0);
+const sort = ref('latest');
+const page = ref(1);
+const pages = computed(() => Math.max(1, Math.ceil(store.reviews.length / 10)));
+watch(pages, count => { page.value = Math.min(page.value, count); });
+const visibleReviews = computed(() => {
+  const rows = [...store.reviews];
+  // Stable sort preserves the API's newest-first order on ties.
+  if (sort.value === 'helpful') rows.sort((a,b) => b.helpful_count - a.helpful_count);
+  return rows.slice((page.value - 1) * 10, page.value * 10);
+});
+
+function updateScore(score) {
+  movie.value.score = score;
+  for (const review of store.reviews.filter(isOwnReview)) review.rating = score;
+}
+
+async function vote(review) {
+  if (!store.isLogin) return router.push({ name: 'login' });
+  if (review.pending || isOwnReview(review)) return;
+  review.pending = true;
+  reviewError.value = '';
+  try {
+    const { data } = await axios({
+      url: store.API_URL + 'movies/' + review.movie + '/reviews/' + review.id + '/helpful/',
+      method: review.helpful ? 'delete' : 'put',
+      headers: { Authorization: 'Token ' + store.Token },
+    });
+    review.helpful = !review.helpful;
+    review.helpful_count = data.count;
+  } catch { reviewError.value = '도움돼요를 저장하지 못했어요.'; }
+  finally { review.pending = false; }
+}
 
 function isOwnReview(review) {
   return store.isLogin && Number(review.user) === Number(store.userId);
 }
 
 function resetDraft() {
-  draft.value = { rating: '', content: '' };
+  draft.value = { content: '' };
   editingId.value = null;
   reviewError.value = '';
 }
 
 function editReview(review) {
   editingId.value = review.id;
-  draft.value = { rating: Number(review.rating), content: review.content };
+  draft.value = { content: review.content };
   reviewError.value = '';
 }
 
 async function saveReview() {
-  if (!draft.value.rating || !draft.value.content.trim() || saving.value) return;
+  if (!draft.value.content.trim() || saving.value) return;
 
   const movieId = movie.value.id;
   const payload = { ...draft.value };
@@ -197,6 +263,8 @@ async function saveReview() {
   try {
     if (editingId.value === null) {
       await store.submitReview(movieId, payload);
+      page.value = 1;
+      sort.value = 'latest';
     } else {
       await store.updateReview(movieId, editingId.value, payload);
     }
@@ -237,6 +305,9 @@ watch(
     const controller = new AbortController();
     onCleanup(() => controller.abort());
 
+    offset.value = 0;
+    page.value = 1;
+    sort.value = 'latest';
     movie.value = null;
     movieError.value = '';
     showTrailer.value = false;
@@ -260,7 +331,11 @@ watch(
       movie.value = data;
       loading.value = false;
       store.reviews = [];
-      await store.fetchReviews(movieId);
+      try { await store.fetchReviews(movieId); }
+      catch {
+        if (!controller.signal.aborted) reviewError.value = '한줄평을 불러오지 못했어요.';
+        return;
+      }
 
       if (!controller.signal.aborted) reviewsReady.value = true;
     } catch (error) {
@@ -278,6 +353,18 @@ watch(
 </script>
 
 <style scoped>
+.section-heading, .arrows { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:16px 0; }
+.section-heading h2 { margin:0; word-break:keep-all; }
+.section-heading select { width:auto; }
+.arrows { justify-content:center; flex-shrink:0; }
+.arrows button, .helpful { color:#d9e1ee; background:transparent; border:1px solid #5c6881; border-radius:18px; padding:6px 13px; }
+.arrows button:disabled { opacity:.4; }
+.helpful { justify-self:start; font-size:.88rem; }
+.helpful[aria-pressed=true] { color:#f2ce86; border-color:currentColor; }
+time, .review-actions small { color:#b7c2d5; font-size:.82rem; }
+.review-actions small { margin-right:auto; }
+.review-card { grid-template-columns:minmax(0,1fr); }
+
 .movie-detail {
   min-height: calc(100vh - 68px);
   background: #2b3342;
@@ -295,6 +382,7 @@ watch(
   text-underline-offset: 4px;
 }
 
+.return { background:none; border:0; padding:0; text-decoration:underline; }
 .back-link {
   display: inline-block;
   margin-bottom: 18px;

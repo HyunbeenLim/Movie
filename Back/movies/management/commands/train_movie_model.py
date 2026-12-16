@@ -11,6 +11,20 @@ from movies.models import UserMovieLike
 from movies.recommender_system import df2triplet, lda, make_id
 
 
+def similar_movies(beta, ids, limit=10):
+    """Compare columns using the same mapping as personal recommendations."""
+    vectors = beta.T
+    norms = np.linalg.norm(vectors, axis=1, keepdims=True)
+    unit = np.divide(vectors, norms, out=np.zeros_like(vectors), where=norms > 0)
+    result = {}
+    for i, vector in enumerate(unit):
+        scores = unit @ vector
+        scores[i] = -1
+        order = np.argsort(-scores, kind="stable")
+        result[int(ids[i])] = ids[order[scores[order] > 0][:limit]].tolist()
+    return result
+
+
 class Command(BaseCommand):
     help = "전체 영화 평가로 LDA를 학습하고 영화별 토픽 분포를 저장합니다."
 
@@ -47,7 +61,10 @@ class Command(BaseCommand):
             temp_path = Path(file.name)
 
         try:
-            np.savez(temp_path, beta=np.asarray(model["beta"]), movie_ids=movie_ids)
+            beta = np.asarray(model["beta"], dtype=float)
+            neighbors = similar_movies(beta, movie_ids)
+            np.savez(temp_path, beta=beta, movie_ids=movie_ids,
+                     **{f"similar_{pk}": ids for pk, ids in neighbors.items()})
             temp_path.replace(model_path)
         finally:
             temp_path.unlink(missing_ok=True)

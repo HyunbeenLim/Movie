@@ -6,6 +6,11 @@
         <h1>{{ nickname ? nickname + ' 님의 프로필' : '내 프로필' }}</h1>
         <RouterLink v-if="isOwn" class="profile-action" :to="{ name: 'update' }">프로필 수정</RouterLink>
       </header>
+      <dl v-if="taste" class="taste">
+        <div><dt>평가한 영화</dt><dd>{{ taste.rated }}편</dd></div>
+        <div><dt>좋아요한 영화</dt><dd>{{ taste.liked }}편</dd></div>
+        <div><dt>최애 장르</dt><dd>{{ taste.genre || '—' }}</dd></div>
+      </dl>
 
       <details v-for="section in sections" :key="section.key" @toggle="openSection(section.key, $event)">
         <summary>
@@ -24,7 +29,7 @@
                 <RouterLink :to="{ name: 'moviedetail', params: { movieId: review.movie.id } }">
                   {{ review.movie.title }}
                 </RouterLink>
-                <span class="review-rating">★ {{ review.rating }} / 5</span>
+                <span v-if="review.rating != null" class="review-rating">★ {{ review.rating }} / 5</span>
                 <p>{{ review.content }}</p>
               </li>
             </ul>
@@ -64,7 +69,8 @@
 
 <script setup>
 import axios from 'axios';
-import { reactive, watch } from 'vue';
+import { useBookmarks } from '@/stores/bookmarks';
+import { reactive, ref, watch } from 'vue';
 import MovieCards from '@/components/Main/MovieCards.vue';
 import { useMovieStore } from '@/stores/counter';
 
@@ -75,11 +81,23 @@ const props = defineProps({
 });
 
 const store = useMovieStore();
+const marks = useBookmarks();
+const taste = ref(null);
+async function loadTaste() {
+  try {
+    taste.value = (await axios.get(store.API_URL + 'movies/taste/' + props.userId + '/')).data;
+  } catch { taste.value = null; }
+}
+loadTaste();
+watch(() => marks.revision, () => {
+  if (sections.some(item => item.key === 'saved' && item.open)) loadSection('saved');
+});
 const sections = reactive([
   { key: 'liked', pageSize: 10, title: '좋아요한 영화', empty: '아직 좋아요한 영화가 없어요.' },
   { key: 'recommended', title: '나를 위한 영화 추천', empty: '지금 추천할 수 있는 영화가 없어요.' },
+  { key: 'saved', pageSize: 10, title: '보고 싶은 영화', empty: '포스터의 북마크를 눌러 보고 싶은 영화를 모아 보세요.' },
   { key: 'reviews', pageSize: 5, title: props.isOwn ? '내가 쓴 리뷰' : '작성한 리뷰', empty: '아직 남긴 리뷰가 없어요.' },
-].filter(section => props.isOwn || section.key !== 'recommended').map(section => ({ ...section, items: [], page: 1, open: false, loading: false, loaded: false, error: '' })));
+].filter(section => props.isOwn || ['liked', 'reviews'].includes(section.key)).map(section => ({ ...section, items: [], page: 1, open: false, loading: false, loaded: false, error: '' })));
 
 function pageCount(section) {
   return section.pageSize ? Math.max(1, Math.ceil(section.items.length / section.pageSize)) : 1;
@@ -106,6 +124,8 @@ async function loadSection(key) {
       section.items = ids.length
         ? (await axios.get(`${store.API_URL}movies/`, { headers, params: { ids: ids.join(',') } })).data
         : [];
+    } else if (key === 'saved') {
+      section.items = (await axios.get(store.API_URL + 'movies/bookmarks/', { headers })).data;
     } else {
       const endpoint = key === 'liked' ? 'liked' : 'user-reviews';
       const { data } = await axios.get(`${store.API_URL}movies/${endpoint}/${props.userId}/`, { headers });
@@ -127,7 +147,8 @@ function openSection(key, event) {
 }
 
 function updateLikedMovies(movie) {
-  const liked = sections[0];
+  loadTaste();
+  const liked = sections.find(item => item.key === 'liked');
   const index = liked.items.findIndex(item => item.id === movie.id);
   if (movie.is_liked && index === -1) liked.items.unshift(movie);
   if (!movie.is_liked && index !== -1) liked.items.splice(index, 1);
@@ -135,12 +156,16 @@ function updateLikedMovies(movie) {
 }
 
 watch(() => store.recommendationsIds, () => {
-  const recommended = sections[1];
+  const recommended = sections.find(item => item.key === 'recommended');
   if (recommended?.open) loadSection('recommended');
 });
 </script>
 
 <style scoped>
+.taste { display:grid; grid-template-columns:repeat(3,1fr); margin:0 auto 32px; text-align:center; }
+.taste div + div { border-left:1px solid #49556c; }
+.taste dt { font-weight:400; color:#c3cede; font-size:clamp(.72rem,2vw,.93rem); }
+.taste dd { margin:6px 0 0; font-weight:700; font-size:clamp(1rem,3vw,1.45rem); }
 .profile {
   min-height: calc(100vh - 68px);
   background: #2b3342;

@@ -42,12 +42,14 @@
           </div>
         </div>
 
-        <img
-          v-if="featuredMovie.poster"
-          class="featured-poster"
-          :src="'https://image.tmdb.org/t/p/w500/' + featuredMovie.poster"
-          :alt="featuredMovie.title + ' 포스터'"
-        >
+        <div v-if="featuredMovie.poster" class="feature-art">
+          <img
+            class="featured-poster"
+            :src="'https://image.tmdb.org/t/p/w500/' + featuredMovie.poster"
+            :alt="featuredMovie.title + ' 포스터'"
+          >
+          <BookmarkButton :key="featuredMovie.id" :movie="featuredMovie" />
+        </div>
       </section>
 
       <section id="recommendations" class="taste-section" aria-label="내 취향 추천">
@@ -137,6 +139,7 @@
 </template>
 
 <script setup>
+import BookmarkButton from '@/components/Main/BookmarkButton.vue';
 import axios from 'axios';
 import { computed, onMounted, ref, watch } from 'vue';
 import RecommendMovie from '@/components/Main/RecommendMovie.vue';
@@ -277,9 +280,11 @@ watch(() => store.Token, token => { if (token) store.getRecommendations(); }, { 
   line-clamp: 2;
 }
 
-.featured-poster {
+.feature-art { position:relative;
   grid-column: 2;
   grid-row: 1;
+}
+.featured-poster {
   width: 100%;
   aspect-ratio: 2 / 3;
   object-fit: cover;

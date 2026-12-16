@@ -1,3 +1,4 @@
+from .community import review_rows
 from rest_framework.response import Response
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework import status
@@ -79,7 +80,11 @@ def index(request):
     if query:
         movies = movies.filter(title__icontains=query)
 
-    paginator = Paginator(movies.order_by("id"), 30)
+    if request.user.is_authenticated and request.GET.get("unrated") == "1":
+        rated = UserMovieLike.objects.filter(user=request.user).values("movie_id")
+        movies = movies.exclude(pk__in=rated)
+    order = "-avg_rating" if request.GET.get("sort") == "rating" else "-released_date"
+    paginator = Paginator(movies.order_by(order, "id"), 30)
     page = paginator.get_page(request.query_params["page"])
     return Response({
         "results": serialize_movie_list(request, page.object_list),
@@ -126,23 +131,36 @@ def movie_detail(request, movie_pk):
             UserMovieLike.objects.filter(user=request.user, movie=movie)
             .values_list("movie_id", "like")
         )
-    return Response(MovieListSerializer(movie, context={"ratings": ratings}).data)
+    data = MovieListSerializer(movie, context={"ratings": ratings}).data
+    data["bookmark_count"] = movie.bookmark_set.count()
+    data["score"] = (movie.starrating_set.filter(user=request.user)
+                     .values_list("score", flat=True).first() if request.user.is_authenticated else None)
+    data["similar"] = []
+    try:
+        with np.load(Path(settings.BASE_DIR) / "movie_model.npz", allow_pickle=False) as model:
+            ids = model[f"similar_{movie_pk}"].tolist()
+    except (FileNotFoundError, KeyError):
+        # Older models and films without training data have no neighbors.
+        return Response(data)
+    cards = serialize_movie_list(request, Movie.objects.filter(pk__in=ids))
+    by_id = {card["id"]: card for card in cards}
+    data["similar"] = [by_id[pk] for pk in ids if pk in by_id]
+    return Response(data)
+
 
 @api_view(['GET', 'POST'])
-@authentication_classes([TokenAuthentication, BasicAuthentication])
 def reviews(request, movie_pk):
-    if request.method == 'GET':
-        movie = Movie.objects.get(pk=movie_pk)
-        reviews = Review.objects.filter(movie=movie)
-        serializer = ReviewSerializer(reviews, many=True)
-        return Response(serializer.data)
-    elif request.method == 'POST':
-        movie = Movie.objects.get(pk=movie_pk)
+    movie = get_object_or_404(Movie, pk=movie_pk)
+    if request.method == 'POST':
+        if not request.user.is_authenticated:
+            return Response(status=401)
         serializer = ReviewSerializer(data=request.data)
-        if serializer.is_valid(raise_exception=True):
-            serializer.save(user=request.user, movie=movie)
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-    return Response(status=status.HTTP_400_BAD_REQUEST)
+        serializer.is_valid(raise_exception=True)
+        serializer.save(user=request.user, movie=movie)
+        return Response(serializer.data, status=201)
+    rows = review_rows(request.user).filter(movie=movie)
+    return Response(ReviewSerializer(rows, many=True).data)
+
 
 @api_view(['POST'])
 @authentication_classes([TokenAuthentication, BasicAuthentication])
@@ -235,32 +253,11 @@ def like_unlike_count(request):
     like_unlike_count = UserMovieLike.objects.filter(user_id=user.pk).count()
     return JsonResponse({'like_unlike_count':like_unlike_count})
 
-@api_view(['GET', 'POST'])
-@permission_classes([IsAuthenticated])
-def review_create(request, movie_pk):
-    try:
-        movie = Movie.objects.get(pk=movie_pk)
-    except Movie.DoesNotExist:
-        return Response(status=status.HTTP_404_NOT_FOUND)
-
-    if request.method == 'GET':
-        reviews = Review.objects.filter(movie=movie)
-        serializer = ReviewSerializer(reviews, many=True)
-        return Response(serializer.data)
-
-    elif request.method == 'POST':
-        serializer = ReviewSerializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save(user=request.user, movie=movie)
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-# @permission_classes([IsAuthenticated])
 @api_view(['GET'])
 def user_reviews(request, user_id):
     User = get_user_model()
     user = User.objects.get(pk=user_id)
-    reviews = Review.objects.filter(user=user).select_related('movie')
+    reviews = review_rows(request.user).filter(user=user).select_related('movie').prefetch_related('movie__genres')
     serializer = ReviewWithMovieSerializer(reviews, many=True)
     return Response(serializer.data)
 

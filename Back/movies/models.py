@@ -36,7 +36,7 @@ class Review(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='reviews')
     created_at = models.DateTimeField(auto_now_add=True)
     content = models.TextField()
-    rating = models.FloatField()
+    rating = models.FloatField(null=True)  # 이전 리뷰의 원본 평점 보관
     user_likes = models.ManyToManyField(User, related_name='liked_reviews')
 
 # 챗봇 채팅 기록
@@ -46,3 +46,19 @@ class ChatMessage(models.Model):
     role = models.CharField(max_length=20, choices=[('system', 'System'), ('user', 'User'), ('assistant', 'Assistant')])
     content = models.TextField()
     timestamp = models.DateTimeField(auto_now_add=True)
+
+class Bookmark(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    movie = models.ForeignKey(Movie, on_delete=models.CASCADE)
+
+    class Meta:
+        unique_together = ('user', 'movie')
+
+
+class StarRating(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    movie = models.ForeignKey(Movie, on_delete=models.CASCADE)
+    score = models.FloatField()
+
+    class Meta:
+        unique_together = ('user', 'movie')

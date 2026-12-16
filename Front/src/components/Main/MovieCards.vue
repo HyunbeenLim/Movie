@@ -15,6 +15,7 @@
         <h3>{{ movie.title }}</h3>
         <small v-if="movie.released_date">{{ movie.released_date.slice(0, 4) }}</small>
       </RouterLink>
+      <BookmarkButton :movie="movie" />
       <MovieRatingButtons
         v-if="showRatings"
         :movie="movie"
@@ -25,6 +26,7 @@
 </template>
 
 <script setup>
+import BookmarkButton from './BookmarkButton.vue';
 import MovieRatingButtons from './MovieRatingButtons.vue';
 
 defineProps({
@@ -36,7 +38,7 @@ const emit = defineEmits(['rated']);
 
 <style scoped>
 .poster-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px 16px; }
-.movie-card { min-width: 0; }
+.movie-card { position:relative; min-width: 0; }
 .movie-link { display: block; color: inherit; text-decoration: none; }
 .poster { position: relative; display: grid; place-items: center; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 12px; background: #303a4b; color: #c1c9d7; }
 .poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #303a4b; }

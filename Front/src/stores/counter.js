@@ -221,13 +221,14 @@ const fetchLikedMovies = function(user_id) {
 const reviews = ref([])
 
 // 해당 movieId에 해당하는 리뷰만 가져오기
+let reviewRequest = 0
 const fetchReviews = async function(movieId) {
-  try {
-    const response = await axios.get(`${API_URL}movies/${movieId}/reviews/`)
+  if (Number(router.currentRoute.value.params.movieId) !== Number(movieId)) return
+  const request = ++reviewRequest
+  const headers = Token.value ? { Authorization: 'Token ' + Token.value } : {}
+  const response = await axios.get(API_URL + 'movies/' + movieId + '/reviews/', { headers })
+  if (request === reviewRequest && Number(router.currentRoute.value.params.movieId) === Number(movieId)) {
     reviews.value = response.data
-    console.log('Reviews fetched successfully:', reviews.value)
-  } catch (error) {
-    console.error('Error fetching reviews:', error)
   }
 }
 

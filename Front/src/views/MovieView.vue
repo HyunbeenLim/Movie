@@ -1,5 +1,5 @@
 <template>
-  <main class="catalog">
+  <main class="catalog" :aria-busy="loading">
     <div class="container catalog-inner">
       <header class="catalog-header">
         <div>
@@ -11,6 +11,15 @@
           <select id="catalog-genre" v-model="genre" class="form-select">
             <option value="">전체 장르</option>
             <option v-for="item in store.genres" :key="item.id" :value="item.id">{{ item.genre }}</option>
+          </select>
+        </label>
+        <label v-if="store.isLogin" class="unrated">
+          <input type="checkbox" v-model="unrated"> 아직 평가하지 않은 영화만
+        </label>
+        <label>정렬
+          <select v-model="sort" class="form-select">
+            <option value="latest">최신순</option>
+            <option value="rating">평점순</option>
           </select>
         </label>
       </header>
@@ -28,7 +37,7 @@
         <p>{{ isSearch && !query ? '상단에서 영화 제목을 입력해 주세요.' : '조건에 맞는 영화가 없어요.' }}</p>
         <RouterLink v-if="isSearch" class="btn btn-outline-light" :to="{ name: 'movie' }">전체 영화 보기</RouterLink>
       </div>
-      <MovieCards v-else :movies="movies" />
+      <MovieCards v-else :movies="movies" @rated="unrated && retry++" />
 
       <nav v-if="!loading && !error && totalPages > 1" class="pagination-bar" aria-label="영화 목록 페이지">
         <button type="button" class="btn btn-outline-light" :disabled="page <= 1" @click="page--">이전</button>
@@ -42,7 +51,7 @@
 <script setup>
 import axios from 'axios';
 import { computed, onMounted, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import MovieCards from '@/components/Main/MovieCards.vue';
 import { useMovieStore } from '@/stores/counter';
 
@@ -50,16 +59,34 @@ const route = useRoute();
 const store = useMovieStore();
 const isSearch = computed(() => route.name === 'search');
 const query = computed(() => typeof route.query.q === 'string' ? route.query.q.trim() : '');
-const genre = ref('');
-const page = ref(1);
+const router = useRouter();
+function navigate(values, replace = false) {
+  const query = { ...route.query, page: undefined, ...values };
+  router[replace ? 'replace' : 'push']({ name: route.name, query });
+}
+const genre = computed({
+  get: () => route.query.genre || '',
+  set: value => navigate({ genre: value || undefined }),
+});
+const sort = computed({
+  get: () => route.query.sort === 'rating' ? 'rating' : 'latest',
+  set: value => navigate({ sort: value }),
+});
+const unrated = computed({
+  get: () => store.isLogin && route.query.unrated === '1',
+  set: value => navigate({ unrated: value ? '1' : undefined }),
+});
+const page = computed({
+  get: () => Math.max(1, parseInt(route.query.page, 10) || 1),
+  set: value => navigate({ page: value }),
+});
 const totalPages = ref(1);
 const movies = ref([]);
 const loading = ref(false);
 const error = ref(false);
 const retry = ref(0);
 
-watch([isSearch, query, genre], () => { page.value = 1; }, { flush: 'sync' });
-watch([isSearch, query, genre, page, retry, () => store.Token], async (_, __, onCleanup) => {
+watch([isSearch, query, genre, sort, unrated, page, retry, () => store.Token], async (_, __, onCleanup) => {
   const controller = new AbortController();
   onCleanup(() => controller.abort());
   movies.value = [];
@@ -73,11 +100,13 @@ watch([isSearch, query, genre, page, retry, () => store.Token], async (_, __, on
   loading.value = true;
   try {
     const { data } = await axios.get(`${store.API_URL}movies/`, {
-      params: isSearch.value ? { page: page.value, q: query.value } : { page: page.value, genre: genre.value },
+      params: { page: page.value, q: query.value, genre: genre.value,
+        sort: sort.value, unrated: unrated.value ? 1 : undefined },
       headers: store.Token ? { Authorization: `Token ${store.Token}` } : {},
       signal: controller.signal,
     });
     if (controller.signal.aborted) return;
+    if (data.page !== page.value) navigate({ page: data.page }, true);
     movies.value = data.results;
     totalPages.value = data.total_pages;
   } catch {
@@ -94,6 +123,9 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.catalog-header > div { margin-right:auto; }
+.unrated { padding-bottom:8px; cursor:pointer; }
+.unrated input { accent-color:#e6c587; }
 .catalog { min-height: calc(100vh - 68px); color: #f3ecdf; background: #2b3342; }
 .catalog-inner { padding-block: 32px 56px; }
 .catalog-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
