@@ -38,7 +38,7 @@
             <button
               v-if="movie.youtube_key"
               type="button"
-              class="btn btn-outline-light"
+              class="btn btn-outline-light detail-action"
               :aria-expanded="showTrailer"
               @click="showTrailer = !showTrailer"
             >
@@ -69,38 +69,6 @@
               <option value="helpful">도움돼요순</option>
             </select>
           </div>
-
-          <form v-if="store.isLogin" class="review-form" @submit.prevent="saveReview">
-            <label for="review-content">한줄평</label>
-            <textarea
-              id="review-content"
-              v-model.trim="draft.content"
-              class="form-control"
-              rows="3" maxlength="200"
-              placeholder="이 영화 어땠나요?"
-              required
-            ></textarea>
-
-            <div class="review-actions">
-              <small>{{ draft.content.length }} / 200</small>
-              <button type="submit" class="btn btn-light" :disabled="saving">
-                {{ editingId === null ? '한줄평 남기기' : '수정 저장' }}
-              </button>
-              <button
-                v-if="editingId !== null"
-                type="button"
-                class="btn btn-outline-light"
-                :disabled="saving"
-                @click="resetDraft"
-              >
-                취소
-              </button>
-            </div>
-          </form>
-
-          <p v-else class="review-hint">
-            <RouterLink :to="{ name: 'login' }">로그인</RouterLink>하면 한줄평을 남길 수 있어요.
-          </p>
 
           <p v-if="reviewError" class="review-error" role="alert">{{ reviewError }}</p>
 
@@ -141,23 +109,56 @@
               </div>
             </article>
             <nav v-if="pages > 1" class="arrows" aria-label="한줄평 페이지">
-              <button :disabled="page === 1" @click="page--">이전</button>
+              <button aria-label="이전 한줄평" :disabled="page === 1" @click="page--">←</button>
               {{ page }} / {{ pages }}
-              <button :disabled="page === pages" @click="page++">다음</button>
+              <button aria-label="다음 한줄평" :disabled="page === pages" @click="page++">→</button>
             </nav>
           </template>
-          </section>
 
-                  <section v-if="movie.similar.length" class="review-section">
-            <div class="section-heading">
-              <h2>{{ movie.title }}, 좋아하셨다면</h2>
-              <div v-if="movie.similar.length > 5" class="arrows">
-                <button aria-label="이전 유사 영화" :disabled="!offset" @click="offset = 0">←</button>
-                <button aria-label="다음 유사 영화" :disabled="!!offset" @click="offset = 5">→</button>
-              </div>
+          <form v-if="store.isLogin" class="review-form" @submit.prevent="saveReview">
+            <label for="review-content">한줄평</label>
+            <textarea
+              ref="reviewInput"
+              id="review-content"
+              v-model.trim="draft.content"
+              class="form-control"
+              rows="3" maxlength="200"
+              placeholder="이 영화 어땠나요?"
+              required
+            ></textarea>
+
+            <div class="review-actions">
+              <small>{{ draft.content.length }} / 200</small>
+              <button type="submit" class="btn btn-light" :disabled="saving">
+                {{ editingId === null ? '한줄평 남기기' : '수정 저장' }}
+              </button>
+              <button
+                v-if="editingId !== null"
+                type="button"
+                class="btn btn-outline-light"
+                :disabled="saving"
+                @click="resetDraft"
+              >
+                취소
+              </button>
             </div>
-            <MovieCards :movies="movie.similar.slice(offset, offset + 5)" />
-          </section>
+          </form>
+
+          <p v-else class="review-hint">
+            <RouterLink :to="{ name: 'login' }">로그인</RouterLink>하면 한줄평을 남길 수 있어요.
+          </p>
+        </section>
+
+        <section v-if="movie.similar.length" class="review-section">
+          <div class="section-heading">
+            <h2>{{ movie.title }}, 좋아하셨다면</h2>
+            <div v-if="movie.similar.length > 5" class="arrows">
+              <button aria-label="이전 유사 영화" :disabled="!offset" @click="offset = 0">←</button>
+              <button aria-label="다음 유사 영화" :disabled="!!offset" @click="offset = 5">→</button>
+            </div>
+          </div>
+          <MovieCards :movies="movie.similar.slice(offset, offset + 5)" />
+        </section>
       </template>
     </div>
   </main>
@@ -205,13 +206,14 @@ const fromCatalog = computed(() => {
 const offset = ref(0);
 const sort = ref('latest');
 const page = ref(1);
-const pages = computed(() => Math.max(1, Math.ceil(store.reviews.length / 10)));
+const reviewsPerPage = 5;
+const pages = computed(() => Math.max(1, Math.ceil(store.reviews.length / reviewsPerPage)));
 watch(pages, count => { page.value = Math.min(page.value, count); });
 const visibleReviews = computed(() => {
   const rows = [...store.reviews];
   // Stable sort preserves the API's newest-first order on ties.
   if (sort.value === 'helpful') rows.sort((a,b) => b.helpful_count - a.helpful_count);
-  return rows.slice((page.value - 1) * 10, page.value * 10);
+  return rows.slice((page.value - 1) * reviewsPerPage, page.value * reviewsPerPage);
 });
 
 function updateScore(score) {
@@ -246,7 +248,9 @@ function resetDraft() {
   reviewError.value = '';
 }
 
+const reviewInput = ref(null);
 function editReview(review) {
+  reviewInput.value?.focus();
   editingId.value = review.id;
   draft.value = { content: review.content };
   reviewError.value = '';
@@ -477,8 +481,7 @@ time, .review-actions small { color:#b7c2d5; font-size:.82rem; }
   font-weight: 700;
 }
 
-.review-form,
-.review-card {
+.review-form {
   display: grid;
   gap: 10px;
   margin-top: 12px;
@@ -488,8 +491,14 @@ time, .review-actions small { color:#b7c2d5; font-size:.82rem; }
   background: #202a3b;
 }
 
-.review-form select {
-  max-width: 220px;
+.review-card {
+  display: grid;
+  gap: 10px;
+  padding: 18px 0;
+  border-bottom: 1px solid #46516a;
+}
+.review-card:first-of-type {
+  border-top: 1px solid #46516a;
 }
 
 .review-card p {

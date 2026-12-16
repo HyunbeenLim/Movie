@@ -26,3 +26,30 @@ body {
   border-color: #91a8d0;
   box-shadow: 0 0 0 3px #91a8d037;
 }
+
+.detail-hero .detail-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 9rem;
+  height: 2.625rem;
+  padding: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .movie-card .save-corner, .feature-art .save-corner {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .15s ease;
+  }
+  .movie-card:has(.poster:hover) .save-corner,
+  .feature-art:hover .save-corner,
+  .save-corner:hover, .save-corner:focus-within,
+  .save-corner:has([role="alert"]) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}

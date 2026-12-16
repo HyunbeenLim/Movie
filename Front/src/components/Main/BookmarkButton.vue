@@ -1,9 +1,9 @@
 <template>
   <div :class="detail ? 'save-detail' : 'save-corner'">
-    <button type="button" :aria-pressed="saved" :aria-label="label" :title="label"
+    <button :class="detail ? 'btn btn-outline-light detail-action' : 'corner-icon'" type="button" :aria-pressed="saved" :aria-label="label" :title="label"
       :disabled="store.isLogin && ((!marks.ready && !marks.failed) || marks.pending.has(movie.id))"
       @click="save">
-      <svg width="18" height="22" viewBox="0 0 18 22" aria-hidden="true">
+      <svg :width="detail ? 14 : 18" :height="detail ? 17 : 22" viewBox="0 0 18 22" aria-hidden="true">
         <path d="M2 20V2H16V20L9 16Z" :fill="saved ? 'currentColor' : 'none'"
           stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
       </svg>
@@ -44,11 +44,11 @@ async function save() {
 
 <style scoped>
 .save-corner { position:absolute; right:9px; top:9px; }
-button { display:flex; align-items:center; justify-content:center; gap:8px; color:white; background:#101622ad; border:0; border-radius:50%; width:38px; height:38px; }
-button:hover { background:#101622ed; }
-button[aria-pressed=true] { color:#f2ce86; }
+.corner-icon { display:grid; place-items:center; color:white; background:#101622ad; border:0; border-radius:50%; width:38px; height:38px; }
+.corner-icon:hover { background:#101622ed; }
+.corner-icon[aria-pressed=true], .save-detail button[aria-pressed=true] svg { color:#f2ce86; }
+.save-detail button[aria-pressed=true]:hover svg { color:#926418; }
 .save-detail { margin-top:12px; display:grid; justify-items:start; gap:7px; }
-.save-detail button { background:transparent; border:1px solid currentColor; border-radius:6px; width:auto; padding:0 12px; }
 small { color:#c1cadb; font-size:.82rem; }
 small[role=alert] { background:#202a3b; color:#ffb9b9; }
 .save-corner small { position:absolute; right:0; width:120px; padding:6px; }
