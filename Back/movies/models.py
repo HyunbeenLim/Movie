@@ -5,6 +5,8 @@ class Genre(models.Model):
     genre = models.CharField(max_length=20)
 
 class Movie(models.Model):
+    directors = models.JSONField(default=list, blank=True)
+    cast_names = models.JSONField(default=list, blank=True)
     title = models.CharField(max_length=255)
     poster = models.TextField()
     overview = models.TextField()
@@ -62,3 +64,14 @@ class StarRating(models.Model):
 
     class Meta:
         unique_together = ('user', 'movie')
+
+
+class TMDBReview(models.Model):
+    """External training data only. Never displayed as member reviews."""
+    id = models.CharField(primary_key=True, max_length=100)
+    movie = models.ForeignKey(Movie, on_delete=models.CASCADE)
+    username = models.CharField(max_length=255)
+    author = models.CharField(max_length=255)
+    rating = models.FloatField(null=True)
+    like = models.BooleanField(null=True)
+    modified = models.CharField(max_length=64, blank=True)

@@ -7,7 +7,7 @@ import pandas as pd
 from django.conf import settings
 from django.core.management.base import BaseCommand
 
-from movies.models import UserMovieLike
+from movies.models import TMDBReview, UserMovieLike
 from movies.recommender_system import df2triplet, lda, make_id
 
 
@@ -25,6 +25,31 @@ def similar_movies(beta, ids, limit=10):
     return result
 
 
+def merge_external(legacy):
+    # The original notebook stripped punctuation and spaces from display names.
+    def normalize(name):
+        return "".join(c for c in name if c.isalnum()).casefold()
+
+    by_pair = {(row["movie_id"], normalize(row["user_name"])): row for row in legacy}
+    current = {}
+    aliases = {}
+    for review in TMDBReview.objects.exclude(like=None).order_by("modified", "pk"):
+        name = review.username.casefold()
+        for alias in (review.author, review.username):
+            key = normalize(alias)
+            if key:
+                aliases.setdefault(key, set()).add(name)
+                by_pair.pop((review.movie_id, key), None)
+        current[review.movie_id, name] = {
+            "movie_id": review.movie_id, "user_name": f"tmdb:{name}", "like": int(review.like)
+        }
+    for (movie_id, key), row in by_pair.items():
+        names = aliases.get(key, set())
+        name = next(iter(names)) if len(names) == 1 else key
+        current.setdefault((movie_id, name), dict(row, user_name=f"tmdb:{name}"))
+    return list(current.values())
+
+
 class Command(BaseCommand):
     help = "전체 영화 평가로 LDA를 학습하고 영화별 토픽 분포를 저장합니다."
 
@@ -33,7 +58,7 @@ class Command(BaseCommand):
         fixture_path = base_dir / "movies" / "fixtures" / "sentiment.json"
 
         with fixture_path.open(encoding="utf-8") as file:
-            ratings = json.load(file)
+            ratings = merge_external(json.load(file))
 
         ratings.extend(
             {

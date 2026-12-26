@@ -33,6 +33,8 @@
               </li>
             </ul>
 
+            <p v-if="movie.directors?.length" class="film-credit"><strong>감독</strong> {{ movie.directors.join(", ") }}</p>
+            <p v-if="movie.cast_names?.length" class="film-credit"><strong>출연</strong> {{ movie.cast_names.join(", ") }}</p>
             <p v-if="movie.overview" class="detail-overview">{{ movie.overview }}</p>
 
             <button
@@ -456,6 +458,9 @@ time, .review-actions small { color:#b7c2d5; font-size:.82rem; }
   background: #354157;
   font-size: 0.85rem;
 }
+
+.film-credit { margin: 0 0 6px; color: inherit; font-size: .94rem; }
+.film-credit strong { margin-right: .65em; }
 
 .detail-overview {
   line-height: 1.75;
