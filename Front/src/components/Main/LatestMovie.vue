@@ -24,7 +24,7 @@
         <div class="recent-copy">
           <h3>{{ movie.title }}</h3>
           <p v-if="movie.released_date" class="date">{{ movie.released_date }} 개봉</p>
-          <p v-if="movie.overview" class="overview">{{ movie.overview }}</p>
+          <p class="overview">{{ movie.overview?.trim() || '아직 이 영화의 한국어 이야기가 도착하지 않았어요.' }}</p>
         </div>
       </RouterLink>
     </div>

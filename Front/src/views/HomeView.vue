@@ -10,8 +10,8 @@
         <div class="featured-copy">
           <h1>{{ featuredMovie.title }}</h1>
           <p v-if="featuredMovie.released_date" class="featured-date">{{ featuredMovie.released_date.replaceAll('-', '.') }} 개봉</p>
-          <p v-if="featuredMovie.overview" class="featured-overview">
-            {{ featuredMovie.overview }}
+          <p class="featured-overview">
+            {{ featuredMovie.overview?.trim() || '아직 이 영화의 한국어 이야기가 도착하지 않았어요.' }}
           </p>
 
           <div class="d-flex flex-wrap gap-2">

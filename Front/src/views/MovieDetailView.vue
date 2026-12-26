@@ -35,7 +35,7 @@
 
             <p v-if="movie.directors?.length" class="film-credit"><strong>감독</strong> {{ movie.directors.join(", ") }}</p>
             <p v-if="movie.cast_names?.length" class="film-credit"><strong>출연</strong> {{ movie.cast_names.join(", ") }}</p>
-            <p v-if="movie.overview" class="detail-overview">{{ movie.overview }}</p>
+            <p class="detail-overview">{{ movie.overview?.trim() || '아직 이 영화의 한국어 이야기가 도착하지 않았어요.' }}</p>
 
             <button
               v-if="movie.youtube_key"
