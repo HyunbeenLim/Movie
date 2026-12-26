@@ -158,6 +158,7 @@ const logout = function() {
     recommendationsIds.value = null; // 협업 필터링 영화 목록 초기화
     like_unlike_total.value = 0
     lastRecommendationCount.value = 0;
+    recommendationVersion.value = null;
     console.log('로그아웃 성공')
     router.push({name: 'home'})
   })
@@ -348,6 +349,7 @@ const topGenreId = computed(() => {
 const recommendationsIds = ref(null)
 const like_unlike_total = ref(0)
 const lastRecommendationCount = ref(0);
+const recommendationVersion = ref(null);
 let recommendationRequest = null;
 const recommendationError = ref(false);
 const getRecommendations = async function () {
@@ -367,13 +369,16 @@ const getRecommendations = async function () {
     if (count < 10) {
       recommendationsIds.value = null;
       lastRecommendationCount.value = 0;
+      recommendationVersion.value = null;
       return;
     }
 
     if (recommendationRequest?.token === token) return;
 
     const hasRecommendations = recommendationsIds.value?.length > 0;
-    if (hasRecommendations && count - lastRecommendationCount.value < 10) return;
+    const modelChanged = data.model_version && data.model_version !== recommendationVersion.value;
+    if (hasRecommendations && !modelChanged && count - lastRecommendationCount.value < 10) return;
+    if (modelChanged) recommendationsIds.value = null;
 
     const request = { token };
     recommendationRequest = request;
@@ -382,6 +387,8 @@ const getRecommendations = async function () {
       const { data } = await axios.get(`${API_URL}movies/recommendations/`, { headers });
       if (Token.value !== token) return;
 
+      if (like_unlike_total.value < 10) return;
+      recommendationVersion.value = data.model_version;
       recommendationsIds.value = data.recommendations;
       lastRecommendationCount.value = count;
     } finally {
@@ -402,7 +409,7 @@ const getRecommendations = async function () {
     userReviews, fetchUserReviews, userId, userName, deleteReview,
     fetchLikedMovies,searchMovieIds, getSearchMovies,updateReview,
     userEmail, fetchUserInfo, fetchOtherInfo, userData, updateUserInfo,
-    getLikedGenreCount, topGenreId, getRecommendations, recommendationError,
+    getLikedGenreCount, topGenreId, getRecommendations, recommendationError, recommendationVersion,
     like_unlike_total, genreCountList, recommendationsIds, userNickname, lastRecommendationCount,
    }
-}, { persist: { pick: ["Token", "userId", "userName", "userEmail", "userNickname", "recommendationsIds", "like_unlike_total", "lastRecommendationCount"] } })
+}, { persist: { pick: ["Token", "userId", "userName", "userEmail", "userNickname", "recommendationsIds", "like_unlike_total", "lastRecommendationCount", "recommendationVersion"] } })

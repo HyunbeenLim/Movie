@@ -1,3 +1,4 @@
+import os
 from .community import review_rows
 from rest_framework.response import Response
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
@@ -245,13 +246,22 @@ def liked_movies(request, user_id):
     movies = Movie.objects.filter(pk__in=liked_ids).prefetch_related("genres").order_by("id")
     return Response(MovieSerializer(movies, many=True).data)
 
+def model_version(stat):
+    # Training atomically replaces the NPZ. No need to read beta on each click.
+    return f"{stat.st_mtime_ns}-{stat.st_size}"
+
+
 # 좋아요/싫어요 개수 출력
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def like_unlike_count(request):
     user = request.user
     like_unlike_count = UserMovieLike.objects.filter(user_id=user.pk).count()
-    return JsonResponse({'like_unlike_count':like_unlike_count})
+    try:
+        version = model_version((Path(settings.BASE_DIR) / "movie_model.npz").stat())
+    except FileNotFoundError:
+        version = None
+    return JsonResponse({"like_unlike_count": like_unlike_count, "model_version": version})
 
 @api_view(['GET'])
 def user_reviews(request, user_id):
@@ -267,7 +277,8 @@ def make_recommendations(request):
     model_path = Path(settings.BASE_DIR) / "movie_model.npz"
 
     try:
-        with np.load(model_path, allow_pickle=False) as model:
+        with model_path.open("rb") as source, np.load(source, allow_pickle=False) as model:
+            version = model_version(os.fstat(source.fileno()))
             beta = model["beta"]
             movie_ids = model["movie_ids"]
     except FileNotFoundError:
@@ -294,7 +305,7 @@ def make_recommendations(request):
         if movie_ids[column] not in rated_ids
     ][:10]
 
-    return JsonResponse({"recommendations": recommendations})
+    return JsonResponse({"recommendations": recommendations, "model_version": version})
     
 
 @api_view(['DELETE'])

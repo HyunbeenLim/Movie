@@ -22,6 +22,25 @@ class MovieTests(APITestCase):
     def setUp(self):
         self.client.force_authenticate(self.me)
 
+    def test_model_version_follows_replacement(self):
+        with TemporaryDirectory() as folder, self.settings(BASE_DIR=folder):
+            path = Path(folder) / "movie_model.npz"
+            def version():
+                return self.client.get("/movies/liked/count/").json()["model_version"]
+
+            self.assertIsNone(version())
+            np.savez(path, beta=np.array([[.7, .3]]), movie_ids=[1, 2])
+            first = version()
+            self.assertTrue(first)
+            self.assertEqual(self.client.get("/movies/recommendations/").json()["model_version"], first)
+            new = path.with_name("new.npz")
+            np.savez(new, beta=np.array([[.1, .2, .7]]), movie_ids=[1, 2, 3])
+            new.replace(path)
+            self.assertNotEqual(version(), first)
+            result = self.client.get("/movies/recommendations/").json()
+            self.assertEqual(result["model_version"], version())
+            self.assertEqual(result["recommendations"][0], 3)
+
     def test_bookmarks_private_counts_public(self):
         url = "/movies/1/bookmark/"
         for _ in range(2):
