@@ -7,7 +7,7 @@ import pandas as pd
 from django.conf import settings
 from django.core.management.base import BaseCommand
 
-from movies.models import TMDBReview, UserMovieLike
+from movies.models import Movie, TMDBReview, UserMovieLike
 from movies.recommender_system import df2triplet, lda, make_id
 
 
@@ -55,6 +55,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         base_dir = Path(settings.BASE_DIR)
+        catalog_size = Movie.objects.count()
         fixture_path = base_dir / "movies" / "fixtures" / "sentiment.json"
 
         with fixture_path.open(encoding="utf-8") as file:
@@ -88,7 +89,7 @@ class Command(BaseCommand):
         try:
             beta = np.asarray(model["beta"], dtype=float)
             neighbors = similar_movies(beta, movie_ids)
-            np.savez(temp_path, beta=beta, movie_ids=movie_ids,
+            np.savez(temp_path, catalog_size=catalog_size, beta=beta, movie_ids=movie_ids,
                      **{f"similar_{pk}": ids for pk, ids in neighbors.items()})
             temp_path.replace(model_path)
         finally:

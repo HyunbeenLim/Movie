@@ -38,6 +38,17 @@
   </header>
 
   <RouterView />
+  <div class="notice-region" role="status" aria-live="polite" aria-atomic="true">
+    <Transition name="toast-slide">
+      <aside v-if="store.recommendationNotice" class="recommendation-notice">
+        <div>
+          <strong>{{ store.recommendationNotice.title }}</strong>
+          <p>{{ store.recommendationNotice.body }}</p>
+        </div>
+        <button type="button" aria-label="알림 닫기" @click="store.dismissNotice()">×</button>
+      </aside>
+    </Transition>
+  </div>
 </template>
 
 <script setup>
@@ -198,4 +209,39 @@ async function searchMovies() {
   text-decoration: none;
 }
 .account-links a:hover, .account-links button:hover { background: #303c52; }
+
+.notice-region {
+  position: fixed;
+  z-index: 1070;
+  right: 16px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  width: min(370px, calc(100vw - 32px));
+  pointer-events: none;
+}
+.recommendation-notice {
+  pointer-events: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 17px 10px 17px 19px;
+  color: #fff;
+  background: #263449;
+  border: 1px solid #52637c;
+  border-radius: 14px;
+  box-shadow: 0 10px 32px #0004;
+  word-break: keep-all;
+}
+.recommendation-notice strong { color: #ffe3a9; }
+.recommendation-notice p { margin: 5px 0 0; font-size: .9rem; line-height: 1.55; }
+.recommendation-notice button {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font-size: 1.4rem;
+  padding: 0 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toast-slide-enter-active, .toast-slide-leave-active { transition: opacity .2s, transform .2s; }
+  .toast-slide-enter-from, .toast-slide-leave-to { opacity: 0; transform: translateY(10px); }
+}
 </style>

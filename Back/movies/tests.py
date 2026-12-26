@@ -34,12 +34,14 @@ class MovieTests(APITestCase):
             self.assertTrue(first)
             self.assertEqual(self.client.get("/movies/recommendations/").json()["model_version"], first)
             new = path.with_name("new.npz")
-            np.savez(new, beta=np.array([[.1, .2, .7]]), movie_ids=[1, 2, 3])
+            np.savez(new, catalog_size=12, beta=np.array([[.1, .2, .7]]), movie_ids=[1, 2, 3])
             new.replace(path)
             self.assertNotEqual(version(), first)
             result = self.client.get("/movies/recommendations/").json()
             self.assertEqual(result["model_version"], version())
             self.assertEqual(result["recommendations"][0], 3)
+            self.assertEqual(result["catalog_size"], 12)
+            self.assertEqual(self.client.get("/movies/liked/count/").json()["catalog_size"], 12)
 
     def test_bookmarks_private_counts_public(self):
         url = "/movies/1/bookmark/"

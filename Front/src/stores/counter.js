@@ -148,6 +148,7 @@ const logout = function() {
     },
   })
   .then(res => {
+    dismissNotice();
     Token.value = null
     userId.value = null
     userName.value = null
@@ -192,7 +193,7 @@ const movieLike = function (movieId, preference) {
           movie.is_liked = isLike;
           movie.is_disliked = isDislike;
         }
-      getRecommendations();
+      getRecommendations(true);
       return res.data;
     })
     .catch(err => {
@@ -352,48 +353,87 @@ const lastRecommendationCount = ref(0);
 const recommendationVersion = ref(null);
 let recommendationRequest = null;
 const recommendationError = ref(false);
-const getRecommendations = async function () {
+const recommendationNotice = ref(null);
+let noticeTimer;
+let countSequence = 0;
+
+function dismissNotice() {
+  clearTimeout(noticeTimer);
+  recommendationNotice.value = null;
+}
+
+function notify(title, body, pending = false) {
+  dismissNotice();
+  recommendationNotice.value = { title, body, pending };
+  if (!pending) noticeTimer = setTimeout(dismissNotice, 4500);
+}
+
+function readHistory(key) {
+  try { return JSON.parse(localStorage.getItem(key)) || {}; }
+  catch { return {}; }
+}
+
+const getRecommendations = async function (fromRating = false) {
   const token = Token.value;
   if (!token) return;
-
+  const sequence = ++countSequence;
   const headers = { Authorization: `Token ${token}` };
-
+  const key = `tripleh:recommendation:${userId.value}`;
   try {
     recommendationError.value = false;
     const { data } = await axios.get(`${API_URL}movies/liked/count/`, { headers });
-    if (Token.value !== token) return;
+    if (Token.value !== token || sequence !== countSequence) return;
 
     const count = data.like_unlike_count;
     like_unlike_total.value = count;
-
     if (count < 10) {
       recommendationsIds.value = null;
       lastRecommendationCount.value = 0;
       recommendationVersion.value = null;
+      dismissNotice();
       return;
     }
-
     if (recommendationRequest?.token === token) return;
 
-    const hasRecommendations = recommendationsIds.value?.length > 0;
-    const modelChanged = data.model_version && data.model_version !== recommendationVersion.value;
-    if (hasRecommendations && !modelChanged && count - lastRecommendationCount.value < 10) return;
-    if (modelChanged) recommendationsIds.value = null;
+    const cached = recommendationsIds.value?.length > 0;
+    const changed = data.model_version && data.model_version !== recommendationVersion.value;
+    const history = readHistory(key);
+    const remember = (version, size, ratings) => {
+      try { localStorage.setItem(key, JSON.stringify({ version, size, ratings })); }
+      catch { /* Storage may be disabled. Recommendations still work. */ }
+    };
+    if (cached && !changed && count - lastRecommendationCount.value < 10) {
+      if (!history.version && data.model_version) {
+        remember(data.model_version, data.catalog_size, lastRecommendationCount.value);
+      }
+      return;
+    }
+    const added = history.version && history.version !== data.model_version &&
+      Number.isInteger(history.size) && data.catalog_size > history.size;
+    const first = fromRating === true && count === 10 && !cached && !history.version;
+    const more = count - (history.ratings ?? lastRecommendationCount.value) >= 10 &&
+      (history.version || cached);
+    if (changed) recommendationsIds.value = null;
+    if (added) notify('새로운 영화가 도착했어요!', '취향에 맞는 영화를 다시 고르고 있어요.', true);
 
     const request = { token };
     recommendationRequest = request;
-
     try {
-      const { data } = await axios.get(`${API_URL}movies/recommendations/`, { headers });
-      if (Token.value !== token) return;
-
-      if (like_unlike_total.value < 10) return;
-      recommendationVersion.value = data.model_version;
-      recommendationsIds.value = data.recommendations;
-      lastRecommendationCount.value = count;
+      const { data: result } = await axios.get(`${API_URL}movies/recommendations/`, { headers });
+      if (Token.value !== token || like_unlike_total.value < 10) return;
+      recommendationVersion.value = result.model_version;
+      recommendationsIds.value = result.recommendations;
+      lastRecommendationCount.value = result.rating_count ?? count;
+      const size = result.catalog_size ?? data.catalog_size;
+      remember(result.model_version, size, lastRecommendationCount.value);
+      if (!result.recommendations.length) dismissNotice();
+      else if (added) notify('새로운 영화가 도착했어요!', '취향에 맞는 영화로 추천 목록을 새로 꾸렸어요.');
+      else if (first) notify('첫 추천이 도착했어요!', '영화 10편의 평가를 바탕으로 골랐어요.');
+      else if (more) notify('새로운 평가를 반영했어요!', '영화 10편을 더 평가해 주셔서 추천 목록을 새로 꾸렸어요.');
     } finally {
       if (recommendationRequest === request) {
         recommendationRequest = null;
+        if (recommendationNotice.value?.pending) dismissNotice();
       }
     }
   } catch (error) {
@@ -402,6 +442,7 @@ const getRecommendations = async function () {
 };
 
   return { 
+    recommendationNotice, dismissNotice,
     API_URL, movies, getMovies, getMovieDetail, genres, 
     getGenres, selectedGenreMovies, getGenreMovies, 
     createSignUp, logIn, isLogin, logout, Token, movieLike,

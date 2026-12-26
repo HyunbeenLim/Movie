@@ -1,4 +1,4 @@
-import os
+from functools import lru_cache
 from .community import review_rows
 from rest_framework.response import Response
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
@@ -251,6 +251,17 @@ def model_version(stat):
     return f"{stat.st_mtime_ns}-{stat.st_size}"
 
 
+@lru_cache(maxsize=4)
+def trained_catalog_size(path, version):
+    # Read metadata once per model, not on every rating. Older files have no snapshot.
+    with path.open("rb") as source, np.load(source, allow_pickle=False) as model:
+        if model_version(os.fstat(source.fileno())) != version:
+            return None
+        if "catalog_size" in model.files:
+            return int(model["catalog_size"])
+        return Movie.objects.count()
+
+
 # 좋아요/싫어요 개수 출력
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
@@ -258,10 +269,13 @@ def like_unlike_count(request):
     user = request.user
     like_unlike_count = UserMovieLike.objects.filter(user_id=user.pk).count()
     try:
-        version = model_version((Path(settings.BASE_DIR) / "movie_model.npz").stat())
+        path = Path(settings.BASE_DIR) / "movie_model.npz"
+        version = model_version(path.stat())
+        size = trained_catalog_size(path, version)
     except FileNotFoundError:
-        version = None
-    return JsonResponse({"like_unlike_count": like_unlike_count, "model_version": version})
+        version = size = None
+    return JsonResponse({"like_unlike_count": like_unlike_count, "model_version": version,
+                         "catalog_size": size})
 
 @api_view(['GET'])
 def user_reviews(request, user_id):
@@ -279,6 +293,7 @@ def make_recommendations(request):
     try:
         with model_path.open("rb") as source, np.load(source, allow_pickle=False) as model:
             version = model_version(os.fstat(source.fileno()))
+            size = int(model["catalog_size"]) if "catalog_size" in model.files else None
             beta = model["beta"]
             movie_ids = model["movie_ids"]
     except FileNotFoundError:
@@ -305,7 +320,8 @@ def make_recommendations(request):
         if movie_ids[column] not in rated_ids
     ][:10]
 
-    return JsonResponse({"recommendations": recommendations, "model_version": version})
+    return JsonResponse({"recommendations": recommendations, "model_version": version,
+                         "catalog_size": size, "rating_count": len(ratings)})
     
 
 @api_view(['DELETE'])
