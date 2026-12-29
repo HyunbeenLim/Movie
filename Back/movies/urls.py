@@ -1,9 +1,16 @@
+from . import social
 from . import insights
 from . import views, community
 from django.urls import path, include
 
 app_name = 'movies'
 urlpatterns = [
+    path("members/", social.members),
+    path("members/<int:user_id>/", social.network),
+    path("collections/", social.collections),
+    path("collections/<int:pk>/", social.collection),
+    path("collections/<int:pk>/movies/<int:movie_id>/", social.collection_movie),
+    path("collections/<int:pk>/save/", social.save_collection),
     path("insights/<int:user_id>/", insights.insights),
     path("suggestions/", insights.suggestions),
     path('bookmarks/', community.bookmarks),

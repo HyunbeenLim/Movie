@@ -8,6 +8,7 @@
         <RouterLink class="browse-link" :to="{ name: 'movie' }">
           영화 둘러보기
         </RouterLink>
+        <RouterLink :to="{ name: 'members' }">회원 찾기</RouterLink>
       </div>
 
       <MovieSearch />
@@ -47,6 +48,7 @@
 <script setup>
 import { ref } from 'vue';
 import MovieSearch from "./components/MovieSearch.vue";
+import "@/assets/social.css";
 import { RouterLink, RouterView } from 'vue-router';
 import { useMovieStore } from './stores/counter';
 

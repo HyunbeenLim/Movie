@@ -76,3 +76,13 @@ class TMDBReview(models.Model):
     rating = models.FloatField(null=True)
     like = models.BooleanField(null=True)
     modified = models.CharField(max_length=64, blank=True)
+
+
+class Collection(models.Model):
+    owner = models.ForeignKey(User, related_name="collections", on_delete=models.CASCADE)
+    title = models.CharField(max_length=60)
+    description = models.CharField(max_length=300, blank=True)
+    public = models.BooleanField(default=False)
+    movies = models.ManyToManyField(Movie, related_name="+", blank=True)
+    saved_by = models.ManyToManyField(User, related_name="saved_collections", blank=True)
+    updated = models.DateTimeField(auto_now=True)

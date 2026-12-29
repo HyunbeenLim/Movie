@@ -32,6 +32,8 @@ const router = createRouter({
     return { top: 0 }
   },
   routes: [
+    { path: "/members", name: "members", component: () => import("@/views/MembersView.vue") },
+    { path: "/collections/:id", name: "collection", component: () => import("@/views/CollectionView.vue") },
     { path: "/recommendation-guide", name: "guide", component: () => import("@/views/RecommendationGuide.vue") },
     {
       path:'/',

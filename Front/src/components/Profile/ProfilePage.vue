@@ -12,6 +12,7 @@
         <div><dt>최애 장르</dt><dd>{{ taste.genre || '—' }}</dd></div>
       </dl>
 
+      <ProfileSocial :user-id="userId" />
       <TastePanel :user-id="userId" :is-own="isOwn" :revision="taste?.rated" />
       <details v-for="section in sections" :key="section.key" @toggle="openSection(section.key, $event)">
         <summary>
@@ -69,6 +70,7 @@
 </template>
 
 <script setup>
+import ProfileSocial from "@/components/Social/ProfileSocial.vue";
 import TastePanel from './TastePanel.vue';
 import ReviewText from '@/components/ReviewText.vue';
 import axios from 'axios';

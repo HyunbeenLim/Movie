@@ -47,6 +47,7 @@
               {{ showTrailer ? '예고편 닫기' : '예고편 보기' }}
             </button>
             <BookmarkButton :movie="movie" detail />
+            <AddMovie v-if="store.isLogin" :key="movie.id" :movie-id="movie.id" />
           </div>
 
           <MovieRatingButtons :key="movie.id" class="detail-rating" :movie="movie" />
@@ -170,6 +171,7 @@
 <script setup>
 import ReviewText from '@/components/ReviewText.vue';
 import axios from 'axios';
+import AddMovie from "@/components/Social/AddMovie.vue";
 import BookmarkButton from '@/components/Main/BookmarkButton.vue';
 import MovieCards from '@/components/Main/MovieCards.vue';
 import MovieStars from '@/components/Main/MovieStars.vue';
