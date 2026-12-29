@@ -1,0 +1,113 @@
+<template>
+  <main class="guide">
+    <RouterLink :to="{name:'home'}">← 홈으로</RouterLink>
+    <h1>이 영화들은 어떻게 골랐나요?</h1>
+    <p>여러 사람이 함께 좋아한 영화에서 취향의 공통점을 찾고, 내가 좋아한 영화와 연결해요.</p>
+
+    <section>
+      <h2>01　좋아요에서 시작해요</h2>
+      <p>영화 10편에 좋아요나 싫어요를 누르면 첫 추천을 받을 수 있어요.
+        취향을 계산할 때는 좋아요를 누른 영화 중 모델이 학습한 작품을 사용해요.
+        좋아요와 싫어요를 누른 영화는 모두 추천 목록에서 빼요.</p>
+    </section>
+    <section>
+      <h2>02　함께 좋아한 영화에서 패턴을 찾아요</h2>
+      <p>예를 들어 〈인터스텔라〉를 좋아한 사람 중에는 〈인셉션〉을 좋아한 사람도,
+        〈그래비티〉를 좋아한 사람도 있을 수 있어요.
+        이렇게 한 영화가 여러 취향에 걸쳐 있을 때, 내가 좋아한 다른 영화들도 함께 살펴봐요.</p>
+      <details v-if="topics.length">
+        <summary>내 취향 분포 자세히 보기</summary>
+        <p>현재 좋아요를 바탕으로 추정한 각 취향의 비중과 대표작이에요.
+          LDA 모델은 한 작품을 여러 취향에 연결할 수 있어 같은 영화가 다시 등장할 수 있어요.</p>
+        <div v-for="(topic,i) in topics" :key="i" class="topic">
+          <strong>취향 {{ i+1 }}　{{ topic.percent }}%</strong>
+          <span>{{ topic.examples.join(', ') }}</span>
+        </div>
+      </details>
+    </section>
+    <section>
+      <h2>03　내 취향에 가까운 영화부터 골라요</h2>
+      <p>각 취향이 내게서 차지하는 비중과 그 취향에서 영화가 갖는 비중을 곱해요.
+        이 값을 모든 취향에 걸쳐 더한 뒤 점수가 높은 영화부터 최대 10편을 골라요.</p>
+      <p v-if="!store.isLogin"><RouterLink :to="{name:'login'}">로그인하고 내 추천 예시 보기 →</RouterLink></p>
+      <p v-else-if="busy" role="status">내 추천을 살펴보고 있어요.</p>
+      <button v-else-if="failed" @click="load">추천을 불러오지 못했어요. 다시 시도</button>
+      <p v-else-if="store.like_unlike_total < 10">
+        첫 추천까지 {{ 10 - store.like_unlike_total }}편 남았어요.
+        <RouterLink :to="{name:'movie'}">영화 둘러보기 →</RouterLink>
+      </p>
+      <article v-else-if="example">
+        <h3>{{ store.userNickname }} 님의 추천을 예로 들면</h3>
+        <p>추천을 만들 때 좋아요를 눌러 둔 <strong>〈{{ example.source }}〉</strong>과 함께 선호되는 패턴이
+          아래 {{ example.films.length }}편의 추천 점수에 가장 크게 기여했어요.</p>
+        <div class="films">
+          <RouterLink v-for="film in example.films" :key="film.id"
+            :to="{name:'moviedetail',params:{movieId:film.id}}">
+            <img v-if="film.poster" :src="'https://image.tmdb.org/t/p/w342/' + film.poster.replace(/^\//, '')" alt="">
+            {{ film.title }}
+          </RouterLink>
+        </div>
+      </article>
+      <p v-else>지금은 추천과 연결할 수 있는 좋아요 영화가 없어요.</p>
+    </section>
+    <p>새로 10편을 더 평가하거나 추천 모델이 바뀌면 최신 평가를 반영해 다시 골라요.</p>
+  </main>
+</template>
+<script setup>
+import { ref, watch } from 'vue';
+import axios from 'axios';
+import { useMovieStore } from '@/stores/counter';
+const store = useMovieStore();
+const topics = ref([]), example = ref(null), busy = ref(false), failed = ref(false);
+let sequence = 0;
+async function load() {
+  const request = ++sequence;
+  const token = store.Token;
+  example.value = null;
+  topics.value = [];
+  if (!token) return;
+  busy.value = true;
+  failed.value = false;
+  const headers = { Authorization: 'Token ' + token };
+  try {
+    await store.getRecommendations();
+    if (request !== sequence) return;
+    if (store.recommendationError) throw new Error();
+    const groups = new Map();
+    for (const id of store.recommendationsIds || []) {
+      const source = store.recommendationReasons?.[id];
+      if (!source) continue;
+      if (!groups.has(source)) groups.set(source, []);
+      groups.get(source).push(id);
+    }
+    const group = [...groups].sort((a,b) => b[1].length - a[1].length)[0];
+    const [analysis, films] = await Promise.all([
+      axios.get(store.API_URL + 'movies/insights/' + store.userId + '/', {headers, params:{guide:1}}),
+      group && axios.get(store.API_URL + 'movies/', {headers, params:{ids:group[1].slice(0,3).join(',')}}),
+    ]);
+    if (request !== sequence) return;
+    topics.value = analysis.data.topics;
+    if (films?.data.length) example.value = { source:group[0], films:films.data };
+  } catch { if (request === sequence) failed.value = true; }
+  finally { if (request === sequence) busy.value = false; }
+}
+watch(() => store.Token, load, {immediate:true});
+</script>
+<style scoped>
+.guide { max-width: 840px; margin:auto; padding:36px 22px 80px; line-height:1.85; word-break:keep-all; }
+a,button { color:inherit; text-underline-offset:4px; }
+button { background:none; border:1px solid currentColor; border-radius:8px; padding:8px 14px; }
+h1,h2,h3,strong,summary { font-weight:700; }
+h1 { font-size:clamp(1.65rem,4vw,2.5rem); margin:36px 0 14px; }
+h2 { font-size:1.21rem; margin-bottom:14px; }
+h3 { font-size:1.13rem; margin-bottom:14px; }
+section { padding:24px 0 12px; border-top:1px solid #79879c66; }
+details,article { padding:20px; background:var(--surface,#202a3b); border-radius:14px; margin:16px 0; }
+summary { cursor:pointer; }
+details p { margin:12px 0; }
+.topic { display:flex; flex-wrap:wrap; gap:4px 20px; padding:10px 0; border-top:1px solid #8493ab55; }
+.topic strong { min-width:8em; color:var(--sky,#b7d8ff); }
+.films { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.films a { font-size:.94rem; text-decoration:none; overflow-wrap:anywhere; }
+img { display:block; width:100%; aspect-ratio:2/3; object-fit:cover; border-radius:9px; margin-bottom:8px; }
+</style>

@@ -18,10 +18,10 @@ class InsightTests(APITestCase):
         for pk in range(1, 7):
             Movie.objects.create(pk=pk, title=f"작품 {pk}", released_date="2020-01-01",
                                  avg_rating=8, adult=False)
-        Movie.objects.filter(pk=1).update(directors=["봉준호"], cast_names=["송강호"])
+        Movie.objects.filter(pk=1).update(directors=["봉 준호"], cast_names=["송 강호"])
 
     def test_search(self):
-        for q in ["봉준", "강호", "작품 1"]:
+        for q in ["봉준", "송강호", "작품 1", "작품1", "작 품1"]:
             for url in ["/movies/suggestions/", "/movies/"]:
                 data = self.client.get(url, {"q": q, "page": 1}).json()
                 rows = data if isinstance(data, list) else data["results"]
@@ -50,10 +50,11 @@ class InsightTests(APITestCase):
                     UserMovieLike.objects.create(movie_id=pk, user=user, like=1)
             data = self.client.get(url).json()
             self.assertEqual(data["matches"][0]["score"], 100)
-            self.assertEqual(len(data["topics"]), 2)
+            self.assertEqual(len(self.client.get(url, {"guide": 1}).json()["topics"]), 2)
             comparison = self.client.get(f"/movies/insights/{self.other.pk}/").json()
             self.assertEqual(comparison["score"], 100)
-            self.assertEqual(len(comparison["common"]), 3)
+            self.assertEqual(len(comparison["common"]), 5)
+            self.assertIn("poster", comparison["common"][0])
             result = self.client.get("/movies/recommendations/").json()
             self.assertEqual(result["recommendations"], [6])
             self.assertIn("6", result["reasons"])

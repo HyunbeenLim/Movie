@@ -5,7 +5,8 @@ import numpy as np
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import connection
-from django.db.models import Q
+from django.db.models import Q, Value, TextField
+from django.db.models.functions import Cast, Replace
 from django.db.models.expressions import RawSQL
 from django.shortcuts import get_object_or_404
 from rest_framework.decorators import api_view, permission_classes
@@ -20,17 +21,24 @@ MIN_LIKES = 5
 
 def search_movies(movies, query):
     # SQLite stores non-ASCII JSON strings with escapes. Search decoded names.
-    match = Q(title__icontains=query)
+    query = "".join(query.split())
+    def compact(field):
+        plain = Replace(Cast(field, TextField()), Value(" "), Value(""), output_field=TextField())
+        return Replace(plain, Value("　"), Value(""), output_field=TextField())
+
+    movies = movies.alias(search_title=compact("title"))
+    match = Q(search_title__icontains=query)
     if connection.vendor == "sqlite":
         people = RawSQL("""
             SELECT m.id FROM movies_movie m
             WHERE EXISTS (SELECT 1 FROM json_each(m.directors)
-                          WHERE instr(lower(value), lower(%s)) > 0)
+                          WHERE instr(lower(replace(replace(value, ' ', ''), '　', '')), lower(%s)) > 0)
                OR EXISTS (SELECT 1 FROM json_each(m.cast_names)
-                          WHERE instr(lower(value), lower(%s)) > 0)
+                          WHERE instr(lower(replace(replace(value, ' ', ''), '　', '')), lower(%s)) > 0)
         """, (query, query))
         return movies.filter(match | Q(pk__in=people))
-    return movies.filter(match | Q(directors__icontains=query) | Q(cast_names__icontains=query))
+    return movies.alias(crew=compact("directors"), actors=compact("cast_names")).filter(
+        match | Q(crew__icontains=query) | Q(actors__icontains=query))
 
 
 @api_view(["GET"])
@@ -70,13 +78,17 @@ def insights(request, user_id):
     me = request.user.pk
     own = user_id == me
     likes = UserMovieLike.objects.filter(like=1, user__is_active=True)
-    if not own:
+    guide = own and request.GET.get("guide") == "1"
+    if not own or guide:
         likes = likes.filter(user_id__in=[me, user_id])
     by_user = defaultdict(set)
     for uid, mid in likes.values_list("user_id", "movie_id"):
         by_user[uid].add(mid)
     result = {"minimum": MIN_LIKES, "topics": [], "matches": [], "genres": []}
-    if own:
+    if not own:
+        result["common"] = list(Movie.objects.filter(pk__in=by_user[me] & by_user[user_id])
+                                .order_by("-avg_rating", "pk").values("id", "title", "poster"))
+    if own and not guide:
         genres = Counter(Movie.objects.filter(pk__in=by_user[me], genres__isnull=False)
                          .values_list("genres__genre", flat=True))
         result["genres"] = genres.most_common(5)
@@ -99,17 +111,17 @@ def insights(request, user_id):
         other = evidence(user_id)
         if len(other) >= MIN_LIKES:
             result["score"] = similarity(theta, infer_user_theta(beta, np.asarray(other)))
-            result["common"] = list(Movie.objects.filter(pk__in=by_user[me] & by_user[user_id])
-                                    .order_by("-avg_rating").values_list("title", flat=True)[:3])
         return Response(result)
 
-    top = [[int(ids[j]) for j in np.argsort(-row)[:3]] for row in beta]
-    titles = dict(Movie.objects.filter(pk__in=sum(top, [])).values_list("pk", "title"))
-    result["topics"] = [
-        {"percent": round(float(theta[i]) * 100, 1),
-         "examples": [titles[pk] for pk in top[i] if pk in titles]}
-        for i in np.argsort(-theta)
-    ]
+    if guide:
+        top = [[int(ids[j]) for j in np.argsort(-row)[:3]] for row in beta]
+        titles = dict(Movie.objects.filter(pk__in=sum(top, [])).values_list("pk", "title"))
+        result["topics"] = [
+            {"percent": round(float(theta[i]) * 100, 1),
+             "examples": [titles[pk] for pk in top[i] if pk in titles]}
+            for i in np.argsort(-theta)
+        ]
+        return Response(result)
     scores = []
     for uid in by_user:
         if uid == me:

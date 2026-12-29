@@ -87,35 +87,9 @@
           <p v-else role="status">취향에 맞는 영화를 찾는 중이에요.</p>
         </div>
       </section>
-      <details class="model-guide">
-      <summary>이 영화들은 어떻게 골랐나요?</summary>
-
-      <ol class="model-steps" role="list">
-        <li>
-          <h3>영화에 평가 남기기</h3>
-          <p>마음에 든 영화에는 좋아요, 취향에 맞지 않은 영화에는 싫어요를 눌러주세요.</p>
-        </li>
-        <li>
-          <h3>내 취향과 닮은 패턴 찾기</h3>
-          <p>
-            LDA 모형은 여러 사람이 어떤 영화들을 함께 좋아했는지 미리 학습해요.
-            내가 좋아요를 누른 영화들을 보고, 그중 어떤 패턴이 나와 가까운지 살펴봐요.
-          </p>
-        </li>
-        <li>
-          <h3>내가 좋아할 만한 영화 보여주기</h3>
-          <p>
-            알아낸 취향을 바탕으로 영화마다 얼마나 좋아할 만한지 점수를 매겨요.
-            이미 평가한 영화는 빼고, 점수가 높은 순서대로 최대 10편을 보여줘요.
-          </p>
-        </li>
-      </ol>
-
-        <p class="model-timing">
-          <span>10편 평가 → <strong>첫 추천</strong></span>
-          <span>마지막 추천 이후 10편 더 평가 → <strong>추천 갱신</strong></span>
-        </p>
-      </details>
+      <RouterLink class="guide-link" :to="{ name: 'guide' }">
+        이 영화들은 어떻게 골랐나요? <span aria-hidden="true">→</span>
+      </RouterLink>
     </main>
 
     <footer class="site-footer">
@@ -318,75 +292,16 @@ watch(() => store.Token, token => { if (token) store.getRecommendations(); }, { 
   font-size: 0.875rem;
 }
 
-.model-guide {
-  border-top: 1px solid #556075;
-}
-
-.model-guide summary {
-  padding: 16px 0;
-  color: #f3ecdf;
-  font-size: 1.15rem;
+.guide-link {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  color: inherit;
   font-weight: 700;
-  cursor: pointer;
+  text-decoration: none;
+  margin-block: 20px;
 }
-
-.model-steps {
-  --step-gap: 34px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--step-gap);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.model-steps li {
-  position: relative;
-  padding: 18px;
-  border-radius: 12px;
-  background: #394455;
-}
-
-.model-steps li + li::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: calc(var(--step-gap) / -2);
-  width: 8px;
-  height: 8px;
-  border-top: 2px solid #c4cede;
-  border-right: 2px solid #c4cede;
-  transform: translate(-50%, -50%) rotate(45deg);
-}
-
-.model-steps h3 {
-  margin: 0 0 8px;
-  color: #f3ecdf;
-  font-size: 1rem;
-  line-height: 1.45;
-}
-
-.model-steps p,
-.model-note {
-  margin: 0;
-  color: #d1d7e4;
-  font-size: 0.9rem;
-  line-height: 1.65;
-  word-break: keep-all;
-}
-
-.model-timing {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px 24px;
-  margin: 16px 0 6px;
-  font-size: 0.9rem;
-}
-
-.model-note {
-  text-align: center;
-}
+.guide-link:hover { text-decoration: underline; text-underline-offset: 5px; }
 
 .site-footer {
   border-top: 1px solid #414b62;
@@ -423,18 +338,6 @@ watch(() => store.Token, token => { if (token) store.getRecommendations(); }, { 
 .footer-github:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-
-@media (max-width: 767px) {
-  .model-steps {
-    grid-template-columns: 1fr;
-  }
-
-  .model-steps li + li::before {
-    top: calc(var(--step-gap) / -2);
-    left: 50%;
-    transform: translate(-50%, -50%) rotate(135deg);
-  }
 }
 
 @media (max-width: 575px) {

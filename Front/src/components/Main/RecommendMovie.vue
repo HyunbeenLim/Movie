@@ -2,7 +2,7 @@
   <section>
     <h2>{{ store.userNickname }} 님을 위한 영화 추천</h2>
     <p>평가한 영화를 바탕으로 골랐어요.</p>
-    <MovieCards :movies="recommendationMovies" :reasons="store.recommendationReasons" />
+    <MovieCards :movies="recommendationMovies" />
   </section>
 </template>
 

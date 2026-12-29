@@ -19,18 +19,6 @@
           모델에서 확인한 내 좋아요는 {{ data.used }}편이에요. {{ data.minimum }}편부터 취향을 분석해요.
         </p>
         <template v-else-if="isOwn">
-          <div class="block">
-            <h3>내 취향을 이루는 영화들</h3>
-            <p>좋아요 {{ data.used }}편으로 추정한 취향 분포예요. 각 줄은 함께 선호되는 영화 묶음과 그 대표작이에요.</p>
-            <div v-for="(topic, index) in data.topics" :key="index" class="topic">
-              <div class="bar">
-                <span>취향 {{ index + 1 }}</span>
-                <div><i :style="{width: topic.percent + '%'}" /></div>
-                <b>{{ topic.percent }}%</b>
-              </div>
-              <p>{{ topic.examples.join(' · ') }}</p>
-            </div>
-          </div>
           <h3>나와 취향이 가까운 회원</h3>
           <p v-if="!data.matches.length">아직 비교할 수 있는 회원이 없어요.</p>
           <RouterLink v-for="person in data.matches" :key="person.id" class="person"
@@ -40,13 +28,25 @@
         </template>
         <template v-else-if="data.score != null">
           <strong class="score">{{ data.score }}점</strong>
-          <p v-if="data.common.length">두 분 모두 좋아한 영화예요. {{ data.common.join(' · ') }}</p>
-          <p v-else>아직 두 분이 함께 좋아한 영화는 없어요.</p>
         </template>
         <p v-else>상대방의 좋아요가 모델에 {{ data.minimum }}편 이상 반영되면 비교할 수 있어요.</p>
         <small v-if="data.score != null || data.matches.length">
           유사도는 두 취향 분포의 코사인 유사도를 100점으로 환산한 값이에요. 좋아요가 적으면 점수가 크게 바뀔 수 있어요.
         </small>
+        <details v-if="!isOwn && data.common?.length" class="common">
+          <summary>같이 좋아한 영화 <span aria-hidden="true">⌄</span></summary>
+          <div class="shared-posters">
+            <RouterLink v-for="movie in data.common" :key="movie.id"
+              :to="{ name: 'moviedetail', params: { movieId: movie.id } }">
+              <img v-if="movie.poster" :src="'https://image.tmdb.org/t/p/w342' + (movie.poster.startsWith('/') ? '' : '/') + movie.poster"
+                loading="lazy" alt="">
+              <span v-else>포스터 없음</span>
+              {{ movie.title }}
+            </RouterLink>
+          </div>
+        </details>
+        <p v-else-if="!isOwn">아직 두 분이 함께 좋아한 영화가 없어요.</p>
+        <RouterLink v-if="isOwn" class="guide-link" :to="{ name: 'guide' }">내 추천이 만들어지는 과정 →</RouterLink>
       </template>
     </div>
   </details>
@@ -82,7 +82,7 @@ async function load() {
 
 <style scoped>
 summary { display:flex; align-items:center; justify-content:space-between; cursor:pointer; padding:17px 20px; font-size:1.05rem; font-weight:700; }
-details[open] summary span { transform:rotate(180deg); }
+details[open] > summary span { transform:rotate(180deg); }
 .analysis { padding: 18px 22px 24px; word-break: keep-all; }
 .block { margin-bottom: 26px; }
 h3 { font-size: 1.15rem; font-weight: 700; }
@@ -92,7 +92,14 @@ small { display: block; margin-top: 16px; }
 .bar div { background: #839abe40; border-radius: 8px; }
 .bar i { display: block; height: 9px; border-radius: inherit; background: var(--accent, #ebc883); }
 .bar b { text-align: right; }
-.topic i { background: var(--sky, #9ac2ee); }
+ .common, .guide-link { display:block; margin-top:20px; border-top:1px solid #8493ab55; }
+.common summary { padding:16px 0; }
+.guide-link { padding-top:16px; color:inherit; }
+.shared-posters { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:18px; }
+.shared-posters a { color:inherit; text-decoration:none; font-size:.93rem; }
+.shared-posters img,.shared-posters span { display:grid; place-items:center; width:100%; aspect-ratio:2/3; object-fit:cover; border-radius:9px; margin-bottom:7px; background:#8997ae33; }
+@media(max-width:760px){ .shared-posters { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:480px){ .shared-posters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 .person { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #8493ab55; color: inherit; text-decoration: none; }
 .person:hover { text-decoration: underline; }
 .score { font-size: 2rem; color: var(--accent, #ebc883); }

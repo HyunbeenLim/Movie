@@ -36,7 +36,7 @@ function leave(event) {
 }
 function people(row) {
   return [...row.directors, ...row.cast_names]
-    .filter(name => name.toLowerCase().includes(query.value.trim().toLowerCase())).join(', ');
+    .filter(name => name.replace(/\s/g, "").toLowerCase().includes(query.value.replace(/\s/g, "").toLowerCase())).join(', ');
 }
 function choose(row) {
   close();

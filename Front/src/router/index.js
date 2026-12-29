@@ -32,6 +32,7 @@ const router = createRouter({
     return { top: 0 }
   },
   routes: [
+    { path: "/recommendation-guide", name: "guide", component: () => import("@/views/RecommendationGuide.vue") },
     {
       path:'/',
       name:'home',
