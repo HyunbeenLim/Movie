@@ -21,7 +21,7 @@
           LDA 모델은 한 작품을 여러 취향에 연결할 수 있어 같은 영화가 다시 등장할 수 있어요.</p>
         <div v-for="(topic,i) in topics" :key="i" class="topic">
           <strong>취향 {{ i+1 }}　{{ topic.percent }}%</strong>
-          <span>{{ topic.examples.join(', ') }}</span>
+          <span>{{ topic.examples.join(' | ') }}</span>
         </div>
       </details>
     </section>
