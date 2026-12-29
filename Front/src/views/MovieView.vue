@@ -34,7 +34,7 @@
         <button class="btn btn-outline-light" type="button" @click="retry++">다시 시도</button>
       </div>
       <div v-else-if="!movies.length">
-        <p>{{ isSearch && !query ? '상단에서 영화 제목을 입력해 주세요.' : '조건에 맞는 영화가 없어요.' }}</p>
+        <p>{{ isSearch && !query ? '상단에서 영화 제목이나 감독, 배우 이름을 입력해 주세요.' : '조건에 맞는 영화가 없어요.' }}</p>
         <RouterLink v-if="isSearch" class="btn btn-outline-light" :to="{ name: 'movie' }">전체 영화 보기</RouterLink>
       </div>
       <MovieCards v-else :movies="movies" @rated="unrated && retry++" />

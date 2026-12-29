@@ -90,7 +90,7 @@
                 <span v-if="review.rating != null" class="review-rating">★ {{ review.rating }} / 5</span>
               </div>
 
-              <p>{{ review.content }}</p>
+              <ReviewText :review="review" />
 
               <button class="helpful" :aria-pressed="review.helpful"
                 :disabled="isOwnReview(review) || review.pending" @click="vote(review)">
@@ -129,6 +129,7 @@
               required
             ></textarea>
 
+            <label><input v-model="draft.spoiler" type="checkbox"> 스포일러 포함</label>
             <div class="review-actions">
               <small>{{ draft.content.length }} / 200</small>
               <button type="submit" class="btn btn-light" :disabled="saving">
@@ -167,6 +168,7 @@
 </template>
 
 <script setup>
+import ReviewText from '@/components/ReviewText.vue';
 import axios from 'axios';
 import BookmarkButton from '@/components/Main/BookmarkButton.vue';
 import MovieCards from '@/components/Main/MovieCards.vue';
@@ -195,7 +197,7 @@ const movieError = ref('');
 const showTrailer = ref(false);
 const reviewsReady = ref(false);
 const reviewError = ref('');
-const draft = ref({ content: '' });
+const draft = ref({ content: '', spoiler: false });
 const editingId = ref(null);
 const deletingId = ref(null);
 const saving = ref(false);
@@ -245,7 +247,7 @@ function isOwnReview(review) {
 }
 
 function resetDraft() {
-  draft.value = { content: '' };
+  draft.value = { content: '', spoiler: false };
   editingId.value = null;
   reviewError.value = '';
 }
@@ -254,7 +256,7 @@ const reviewInput = ref(null);
 function editReview(review) {
   reviewInput.value?.focus();
   editingId.value = review.id;
-  draft.value = { content: review.content };
+  draft.value = { content: review.content, spoiler: review.spoiler };
   reviewError.value = '';
 }
 

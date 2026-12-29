@@ -1,0 +1,100 @@
+<template>
+  <details v-if="store.Token" @toggle="toggle">
+    <summary>{{ isOwn ? '내 취향 분석' : '나와의 취향 유사도' }} <span aria-hidden="true">⌄</span></summary>
+    <div class="analysis">
+      <p v-if="busy" role="status">취향을 살펴보고 있어요.</p>
+      <button v-else-if="failed" @click="load">분석을 불러오지 못했어요. 다시 시도</button>
+      <template v-else-if="data">
+        <div v-if="isOwn && data.genres.length" class="block">
+          <h3>좋아요를 많이 누른 장르</h3>
+          <p>여러 장르에 속한 영화는 각 장르에 한 번씩 세었어요.</p>
+          <div v-for="[name, count] in data.genres" :key="name" class="bar">
+            <span>{{ name }}</span>
+            <div><i :style="{ width: count / data.genres[0][1] * 100 + '%' }" /></div>
+            <b>{{ count }}편</b>
+          </div>
+        </div>
+        <p v-if="data.unavailable">추천 모델을 준비하고 있어요.</p>
+        <p v-else-if="data.used < data.minimum">
+          모델에서 확인한 내 좋아요는 {{ data.used }}편이에요. {{ data.minimum }}편부터 취향을 분석해요.
+        </p>
+        <template v-else-if="isOwn">
+          <div class="block">
+            <h3>내 취향을 이루는 영화들</h3>
+            <p>좋아요 {{ data.used }}편으로 추정한 취향 분포예요. 각 줄은 함께 선호되는 영화 묶음과 그 대표작이에요.</p>
+            <div v-for="(topic, index) in data.topics" :key="index" class="topic">
+              <div class="bar">
+                <span>취향 {{ index + 1 }}</span>
+                <div><i :style="{width: topic.percent + '%'}" /></div>
+                <b>{{ topic.percent }}%</b>
+              </div>
+              <p>{{ topic.examples.join(' · ') }}</p>
+            </div>
+          </div>
+          <h3>나와 취향이 가까운 회원</h3>
+          <p v-if="!data.matches.length">아직 비교할 수 있는 회원이 없어요.</p>
+          <RouterLink v-for="person in data.matches" :key="person.id" class="person"
+            :to="{ name: 'otherprofile', params: { userId: person.id } }">
+            {{ person.name }} 님 <b>{{ person.score }}점 ›</b>
+          </RouterLink>
+        </template>
+        <template v-else-if="data.score != null">
+          <strong class="score">{{ data.score }}점</strong>
+          <p v-if="data.common.length">두 분 모두 좋아한 영화예요. {{ data.common.join(' · ') }}</p>
+          <p v-else>아직 두 분이 함께 좋아한 영화는 없어요.</p>
+        </template>
+        <p v-else>상대방의 좋아요가 모델에 {{ data.minimum }}편 이상 반영되면 비교할 수 있어요.</p>
+        <small v-if="data.score != null || data.matches.length">
+          유사도는 두 취향 분포의 코사인 유사도를 100점으로 환산한 값이에요. 좋아요가 적으면 점수가 크게 바뀔 수 있어요.
+        </small>
+      </template>
+    </div>
+  </details>
+</template>
+
+<script setup>
+import { ref, watch } from 'vue';
+import axios from 'axios';
+import { useMovieStore } from '@/stores/counter';
+
+const props = defineProps({ userId: [String, Number], isOwn: Boolean, revision: Number });
+const store = useMovieStore();
+const data = ref(null), busy = ref(false), failed = ref(false), opened = ref(false);
+let sequence = 0;
+function toggle(event) {
+  opened.value = event.target.open;
+  if (opened.value) load();
+}
+watch(() => props.revision, () => { if (opened.value) load(); });
+async function load() {
+  const id = ++sequence;
+  busy.value = true;
+  failed.value = false;
+  try {
+    const response = await axios.get(store.API_URL + 'movies/insights/' + props.userId + '/', {
+      headers: { Authorization: 'Token ' + store.Token },
+    });
+    if (id === sequence) data.value = response.data;
+  } catch { if (id === sequence) failed.value = true; }
+  finally { if (id === sequence) busy.value = false; }
+}
+</script>
+
+<style scoped>
+summary { display:flex; align-items:center; justify-content:space-between; cursor:pointer; padding:17px 20px; font-size:1.05rem; font-weight:700; }
+details[open] summary span { transform:rotate(180deg); }
+.analysis { padding: 18px 22px 24px; word-break: keep-all; }
+.block { margin-bottom: 26px; }
+h3 { font-size: 1.15rem; font-weight: 700; }
+p, small { font-size: .9rem; line-height: 1.65; opacity: .85; }
+small { display: block; margin-top: 16px; }
+.bar { display: grid; grid-template-columns: 6em 1fr 4em; gap: 12px; align-items: center; font-size: .9rem; margin: 10px 0; }
+.bar div { background: #839abe40; border-radius: 8px; }
+.bar i { display: block; height: 9px; border-radius: inherit; background: var(--accent, #ebc883); }
+.bar b { text-align: right; }
+.topic i { background: var(--sky, #9ac2ee); }
+.person { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #8493ab55; color: inherit; text-decoration: none; }
+.person:hover { text-decoration: underline; }
+.score { font-size: 2rem; color: var(--accent, #ebc883); }
+button { background: none; border: 0; color: inherit; }
+</style>

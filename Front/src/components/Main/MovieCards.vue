@@ -15,6 +15,10 @@
         <h3>{{ movie.title }}</h3>
         <small v-if="movie.released_date">{{ movie.released_date.slice(0, 4) }}</small>
       </RouterLink>
+      <details v-if="reasons?.[movie.id]" class="reason">
+        <summary>추천 이유</summary>
+        <p>좋아요를 누른 〈{{ reasons[movie.id] }}〉과 같은 취향 묶음이 이 영화의 추천 점수에 가장 크게 기여했어요.</p>
+      </details>
       <BookmarkButton :movie="movie" />
       <MovieRatingButtons
         v-if="showRatings"
@@ -31,12 +35,16 @@ import MovieRatingButtons from './MovieRatingButtons.vue';
 
 defineProps({
   movies: { type: Array, required: true },
+  reasons: Object,
   showRatings: { type: Boolean, default: true },
 });
 const emit = defineEmits(['rated']);
 </script>
 
 <style scoped>
+.reason { font-size: .83rem; margin-top: 6px; line-height: 1.6; }
+.reason summary { color: var(--accent, #ebc883); cursor: pointer; }
+.reason p { margin: 6px 0; word-break: keep-all; }
 .poster-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px 16px; }
 .movie-card { position:relative; min-width: 0; }
 .movie-link { display: block; color: inherit; text-decoration: none; }

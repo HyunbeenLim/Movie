@@ -10,18 +10,10 @@
         </RouterLink>
       </div>
 
-      <form class="site-search" role="search" @submit.prevent="searchMovies">
-        <button type="submit" aria-label="검색">
-          <span aria-hidden="true">⌕</span>
-        </button>
-        <input
-          v-model="searchQuery"
-          type="search"
-          placeholder="영화 제목 검색"
-          aria-label="영화 제목 검색"
-        >
-      </form>
-
+      <MovieSearch />
+      <div class="utilities">
+        <button type="button" class="theme" :aria-label="light ? '다크 모드로 전환' : '라이트 모드로 전환'"
+          @click="applyTheme(!light)">{{ light ? '☾' : '☀' }}</button>
       <details v-if="store.isLogin" ref="accountMenu" class="account-menu account-details">
         <summary>{{ store.userNickname ? `${store.userNickname}` : '내 계정' }}</summary>
         <div class="account-links">
@@ -33,6 +25,7 @@
       <div v-else class="account-menu guest-links">
         <RouterLink :to="{ name: 'login' }">로그인</RouterLink>
         <RouterLink :to="{ name: 'signup' }">회원가입</RouterLink>
+      </div>
       </div>
     </nav>
   </header>
@@ -53,12 +46,21 @@
 
 <script setup>
 import { ref } from 'vue';
-import { RouterLink, RouterView, useRouter } from 'vue-router';
+import MovieSearch from "./components/MovieSearch.vue";
+import { RouterLink, RouterView } from 'vue-router';
 import { useMovieStore } from './stores/counter';
 
-const router = useRouter();
+
 const store = useMovieStore();
-const searchQuery = ref('');
+const light = ref(false);
+function applyTheme(value) {
+  light.value = value;
+  document.documentElement.dataset.theme = value ? 'light' : 'dark';
+  try { localStorage.setItem('tripleh:theme', document.documentElement.dataset.theme); }
+  catch { /* Session-only theme. */ }
+}
+try { applyTheme(localStorage.getItem('tripleh:theme') === 'light'); }
+catch { applyTheme(false); }
 
 const accountMenu = ref(null);
 
@@ -66,10 +68,6 @@ function closeAccountMenu() {
   if (accountMenu.value) accountMenu.value.open = false;
 }
 
-async function searchMovies() {
-  const query = searchQuery.value.trim();
-  if (query) await router.push({ name: 'search', query: { q: query } });
-}
 </script>
 
 <style scoped>
@@ -123,46 +121,8 @@ async function searchMovies() {
   text-underline-offset: 4px;
 }
 
-.site-search {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  border: 1px solid #566078;
-  border-radius: 10px;
-  background: #2c3549;
-}
-
-.site-search:focus-within {
-  border-color: #c6cfe4;
-}
-
-.site-search button,
-.account-toggle {
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-}
-
-.site-search button {
-  padding: 8px 12px;
-}
-
-.site-search input {
-  width: 100%;
-  min-width: 0;
-  padding: 8px 12px 8px 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-}
-
-.site-search input::placeholder {
-  color: #c2cada;
-}
-
+.utilities { display:flex; align-items:center; justify-self:end; gap:12px; }
+.theme { font:22px/1 sans-serif; border:0; color:inherit; background:transparent; padding:7px; }
 .account-menu {
   justify-self: end;
 }
@@ -177,10 +137,7 @@ async function searchMovies() {
     gap: 10px 16px;
   }
 
-  .site-search {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
+  .utilities { gap: 4px; }
 
   .site-brand {
     font-size: 1.2rem;

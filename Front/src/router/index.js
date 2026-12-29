@@ -54,7 +54,7 @@ const router = createRouter({
       meta: { requiresAuth: true }
     },
     {
-      path: '/profile/:userId?', 
+      path: '/profile/:userId', 
       name: 'otherprofile',
       component:OtherProfileView,
     },

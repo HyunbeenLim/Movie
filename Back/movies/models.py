@@ -34,6 +34,7 @@ class UserGenrePreference(models.Model):
         unique_together = ('user', 'genre')
 
 class Review(models.Model):
+    spoiler = models.BooleanField(default=False)
     movie = models.ForeignKey(Movie, on_delete=models.CASCADE, related_name='reviews')
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='reviews')
     created_at = models.DateTimeField(auto_now_add=True)

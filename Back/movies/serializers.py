@@ -57,7 +57,7 @@ class ReviewSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Review
-        fields = ['id', 'movie', 'user', 'username', 'nickname', 'helpful', 'helpful_count', 'content', 'rating', 'created_at']
+        fields = ['id', 'movie', 'user', 'username', 'nickname', 'helpful', 'helpful_count', 'content', 'spoiler', 'rating', 'created_at']
         read_only_fields = ['user', 'movie']
 
 class ReviewWithMovieSerializer(serializers.ModelSerializer):
@@ -66,7 +66,7 @@ class ReviewWithMovieSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Review
-        fields = ['id', 'content', 'rating', 'movie', 'created_at']
+        fields = ['id', 'content', 'spoiler', 'rating', 'movie', 'created_at']
 
 class UserGenrePreferenceSerializer(serializers.ModelSerializer):
     genre_id = serializers.IntegerField(source='genre.id')

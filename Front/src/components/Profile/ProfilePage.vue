@@ -12,6 +12,7 @@
         <div><dt>최애 장르</dt><dd>{{ taste.genre || '—' }}</dd></div>
       </dl>
 
+      <TastePanel :user-id="userId" :is-own="isOwn" :revision="taste?.rated" />
       <details v-for="section in sections" :key="section.key" @toggle="openSection(section.key, $event)">
         <summary>
           <span>{{ section.title }}</span>
@@ -30,12 +31,13 @@
                   {{ review.movie.title }}
                 </RouterLink>
                 <span v-if="review.rating != null" class="review-rating">★ {{ review.rating }} / 5</span>
-                <p>{{ review.content }}</p>
+                <ReviewText :review="review" />
               </li>
             </ul>
             <MovieCards
               v-else-if="section.items.length"
               :movies="visibleItems(section)"
+              :reasons="section.key === 'recommended' ? store.recommendationReasons : {}"
               :show-ratings="isOwn && section.key === 'recommended'"
               @rated="updateLikedMovies"
             />
@@ -68,6 +70,8 @@
 </template>
 
 <script setup>
+import TastePanel from './TastePanel.vue';
+import ReviewText from '@/components/ReviewText.vue';
 import axios from 'axios';
 import { useBookmarks } from '@/stores/bookmarks';
 import { reactive, ref, watch } from 'vue';

@@ -156,6 +156,7 @@ const logout = function() {
     userNickname.value = null
     likedMovies.value = []
     movies.value = []; // 영화 목록 초기화
+    recommendationReasons.value = {};
     recommendationsIds.value = null; // 협업 필터링 영화 목록 초기화
     like_unlike_total.value = 0
     lastRecommendationCount.value = 0;
@@ -348,6 +349,7 @@ const topGenreId = computed(() => {
 
 // 협업필터링 추천리스트
 const recommendationsIds = ref(null)
+const recommendationReasons = ref(null);
 const like_unlike_total = ref(0)
 const lastRecommendationCount = ref(0);
 const recommendationVersion = ref(null);
@@ -402,7 +404,7 @@ const getRecommendations = async function (fromRating = false) {
       try { localStorage.setItem(key, JSON.stringify({ version, size, ratings })); }
       catch { /* Storage may be disabled. Recommendations still work. */ }
     };
-    if (cached && !changed && count - lastRecommendationCount.value < 10) {
+    if (cached && recommendationReasons.value !== null && !changed && count - lastRecommendationCount.value < 10) {
       if (!history.version && data.model_version) {
         remember(data.model_version, data.catalog_size, lastRecommendationCount.value);
       }
@@ -422,6 +424,7 @@ const getRecommendations = async function (fromRating = false) {
       const { data: result } = await axios.get(`${API_URL}movies/recommendations/`, { headers });
       if (Token.value !== token || like_unlike_total.value < 10) return;
       recommendationVersion.value = result.model_version;
+      recommendationReasons.value = result.reasons || {};
       recommendationsIds.value = result.recommendations;
       lastRecommendationCount.value = result.rating_count ?? count;
       const size = result.catalog_size ?? data.catalog_size;
@@ -442,7 +445,7 @@ const getRecommendations = async function (fromRating = false) {
 };
 
   return { 
-    recommendationNotice, dismissNotice,
+    recommendationReasons, recommendationNotice, dismissNotice,
     API_URL, movies, getMovies, getMovieDetail, genres, 
     getGenres, selectedGenreMovies, getGenreMovies, 
     createSignUp, logIn, isLogin, logout, Token, movieLike,
@@ -453,4 +456,4 @@ const getRecommendations = async function (fromRating = false) {
     getLikedGenreCount, topGenreId, getRecommendations, recommendationError, recommendationVersion,
     like_unlike_total, genreCountList, recommendationsIds, userNickname, lastRecommendationCount,
    }
-}, { persist: { pick: ["Token", "userId", "userName", "userEmail", "userNickname", "recommendationsIds", "like_unlike_total", "lastRecommendationCount", "recommendationVersion"] } })
+}, { persist: { pick: ["Token", "userId", "userName", "userEmail", "userNickname", "recommendationsIds", "recommendationReasons", "like_unlike_total", "lastRecommendationCount", "recommendationVersion"] } })

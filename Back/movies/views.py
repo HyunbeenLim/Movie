@@ -1,3 +1,4 @@
+from .insights import search_movies, reasons
 from functools import lru_cache
 from .community import review_rows
 from rest_framework.response import Response
@@ -79,7 +80,7 @@ def index(request):
 
     query = request.query_params.get("q", "").strip()
     if query:
-        movies = movies.filter(title__icontains=query)
+        movies = search_movies(movies, query)
 
     if request.user.is_authenticated and request.GET.get("unrated") == "1":
         rated = UserMovieLike.objects.filter(user=request.user).values("movie_id")
@@ -321,6 +322,7 @@ def make_recommendations(request):
     ][:10]
 
     return JsonResponse({"recommendations": recommendations, "model_version": version,
+                         "reasons": reasons(beta, theta, movie_ids, liked_columns, recommendations),
                          "catalog_size": size, "rating_count": len(ratings)})
     
 

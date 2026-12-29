@@ -1,8 +1,11 @@
+from . import insights
 from . import views, community
 from django.urls import path, include
 
 app_name = 'movies'
 urlpatterns = [
+    path("insights/<int:user_id>/", insights.insights),
+    path("suggestions/", insights.suggestions),
     path('bookmarks/', community.bookmarks),
     path('<int:movie_pk>/bookmark/', community.bookmark),
     path('<int:movie_pk>/stars/', community.stars),
