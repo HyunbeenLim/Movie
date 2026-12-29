@@ -17,13 +17,15 @@
         이렇게 한 영화가 여러 취향에 걸쳐 있을 때, 내가 좋아한 다른 영화들도 함께 살펴봐요.</p>
       <details v-if="topics.length">
         <summary>내 취향 분포 자세히 보기</summary>
-        <p>함께 선호되는 영화의 패턴을 토픽(TOPIC)이라고 해요. 내 좋아요로 추정한 토픽별 비중과 대표작을 보여드려요.
-          LDA 모델은 한 작품을 여러 취향에 연결할 수 있어 같은 영화가 다시 등장할 수 있어요.</p>
+        <p>사람들이 함께 좋아하는 영화에서 찾은 취향 패턴을 토픽(TOPIC)이라고 해요.</p>
+        <p>좋아요를 누른 영화로 내 취향을 추정했어요. <strong>내 취향 전체를 100%로 보면</strong>,
+          TOPIC 01의 비중은 <strong class="highlight">{{ topics[0].percent.toFixed(1) }}%</strong>예요.</p>
         <div v-for="(topic,i) in topics" :key="i" class="topic">
           <strong>TOPIC {{ String(i + 1).padStart(2, '0') }}</strong>
           <strong class="share">{{ topic.percent.toFixed(1) }}%</strong>
           <span v-for="(title, index) in topic.examples" :key="index">{{ title }}</span>
         </div>
+        <p class="caption">각 토픽의 대표작을 함께 표시했어요. 한 영화가 여러 토픽에 속할 수 있어요.</p>
       </details>
     </section>
     <section>
@@ -115,7 +117,9 @@ details p { margin:12px 0; }
 }
 .topic + .topic { border-top:1px solid var(--line,#8493ab55); }
 .topic strong { white-space:nowrap; font-variant-numeric:tabular-nums; color:var(--ink); }
-.topic .share { text-align:right; color:var(--accent); }
+.topic .share { text-align:right; }
+.topic .share, .highlight { color:var(--accent); }
+.caption { font-size:.92rem; color:var(--muted); }
 .topic span { padding:0 12px; text-align:center; overflow-wrap:anywhere; }
 .topic span + span { border-left:1px solid var(--line,#8493ab55); }
 @media (max-width: 700px) {

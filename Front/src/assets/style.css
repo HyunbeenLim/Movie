@@ -58,14 +58,14 @@ body { background: #2b3342; color: #f5f5f7; }
 #app .card { background: #242e40; color: #f5f5f7; }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #201e21;
-  --surface: #2c292d;
-  --hero: #362e33;
-  --hover: #423a40;
-  --accent: #f0a8b7;
+  --page: #1e2021;
+  --surface: #292c2d;
+  --hero: #303535;
+  --hover: #3c4342;
+  --accent: #a8d9c5;
   --ink: #f6f1ec;
-  --muted: #d1c9c8;
-  --line: #564e54;
+  --muted: #ced2cf;
+  --line: #515958;
 }
 :root[data-theme="light"] {
   --page: #e7e5e2;
@@ -129,20 +129,21 @@ body { background: #2b3342; color: #f5f5f7; }
 }
 [data-theme="dark"] #app :is(.rating-buttons button:hover,.rating-buttons button[aria-pressed=true]) { color: white; }
 [data-theme="dark"] #app :is(.poster,.poster img,.feature-art,.detail-poster) { background-color:var(--surface); }
-[data-theme="dark"] #app :is(.btn-outline-light,.profile-action) { color:var(--ink); border-color:#a49a9e; }
+[data-theme="dark"] #app :is(.btn-outline-light,.profile-action) { color:var(--ink); border-color:#9aa5a1; }
 [data-theme="dark"] #app :is(.btn-light,.btn-outline-light:hover) {
   background:var(--ink); border-color:var(--ink); color:var(--page);
 }
 [data-theme="dark"] #app :is(.recommendation-notice strong,.save-detail button[aria-pressed=true] svg) { color:var(--accent); }
-[data-theme="dark"] #app .save-detail button[aria-pressed=true]:hover svg { color:#85384c; }
+[data-theme="dark"] #app .save-detail button[aria-pressed=true]:hover svg { color:#285749; }
 [data-theme="dark"] #app :is(.form-control,.form-select) {
-  background-color:#393438;
+  background-color:#353a3a;
   color:var(--ink);
-  border-color:#756970;
+  border-color:#697573;
 }
 [data-theme="dark"] #app .form-select { --bs-form-select-bg-img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23f6f1ec' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E"); }
 [data-theme="dark"] #app .form-control::placeholder { color:var(--muted); }
 [data-theme="dark"] #app :is(.search:focus-within,.form-control:focus,.form-select:focus) {
-  border-color:var(--accent); box-shadow:0 0 0 2px #f0a8b726;
+  border-color:var(--accent); box-shadow:0 0 0 2px #a8d9c526;
 }
 [data-theme="dark"] #app .search li[aria-selected=true] { background:var(--hover); }
+[data-theme="dark"] #app :is(.profile-monogram,.recommendation-notice) { background:#343b3a; border-color:var(--line); }
