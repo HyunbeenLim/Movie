@@ -20,7 +20,7 @@
         <p>현재 좋아요를 바탕으로 추정한 각 취향의 비중과 대표작이에요.
           LDA 모델은 한 작품을 여러 취향에 연결할 수 있어 같은 영화가 다시 등장할 수 있어요.</p>
         <div v-for="(topic,i) in topics" :key="i" class="topic">
-          <strong>취향 {{ i+1 }}　{{ topic.percent }}%</strong>
+          <strong>REEL {{ String(i + 1).padStart(2, '0') }}　{{ topic.percent }}%</strong>
           <span>{{ topic.examples.join(' | ') }}</span>
         </div>
       </details>
@@ -106,7 +106,7 @@ details,article { padding:20px; background:var(--surface,#202a3b); border-radius
 summary { cursor:pointer; }
 details p { margin:12px 0; }
 .topic { display:flex; flex-wrap:wrap; gap:4px 20px; padding:10px 0; border-top:1px solid #8493ab55; }
-.topic strong { min-width:8em; color:var(--sky,#b7d8ff); }
+.topic strong { min-width:9em; font-variant-numeric:tabular-nums; color:var(--accent,#b7d8ff); }
 .films { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
 .films a { font-size:.94rem; text-decoration:none; overflow-wrap:anywhere; }
 img { display:block; width:100%; aspect-ratio:2/3; object-fit:cover; border-radius:9px; margin-bottom:8px; }
