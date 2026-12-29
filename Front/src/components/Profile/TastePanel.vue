@@ -23,7 +23,7 @@
           <p v-if="!data.matches.length">아직 비교할 수 있는 회원이 없어요.</p>
           <RouterLink v-for="person in data.matches" :key="person.id" class="person"
             :to="{ name: 'otherprofile', params: { userId: person.id } }">
-            {{ person.name }} 님 <b>{{ person.score }}점 ›</b>
+            <span><strong>{{ person.name }}</strong> 님</span> <b>{{ person.score }}점 ›</b>
           </RouterLink>
         </template>
         <template v-else-if="data.score != null">
@@ -101,7 +101,10 @@ small { display: block; margin-top: 16px; }
 @media(max-width:760px){ .shared-posters { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(max-width:480px){ .shared-posters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 .person { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #8493ab55; color: inherit; text-decoration: none; }
-.person:hover { text-decoration: underline; }
+.person span { min-width:0; overflow-wrap:anywhere; }
+.person b { flex:none; margin-left:12px; }
+.person strong { font-weight:700; text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1px; }
+.person:is(:hover,:focus-visible) strong { color:var(--accent); text-decoration-thickness:2px; }
 .score { font-size: 2rem; color: var(--accent, #ebc883); }
 button { background: none; border: 0; color: inherit; }
 </style>
