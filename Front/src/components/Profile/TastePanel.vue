@@ -1,6 +1,6 @@
 <template>
   <component :is="isOwn ? 'div' : 'details'" v-if="store.Token" @toggle="toggle">
-    <summary v-if="!isOwn">나와의 취향 유사도 <span aria-hidden="true">⌄</span></summary>
+    <summary v-if="!isOwn">나와의 취향 유사도</summary>
     <div class="analysis">
       <p v-if="busy" role="status">취향을 살펴보고 있어요.</p>
       <button v-else-if="failed" @click="load">분석을 불러오지 못했어요. 다시 시도</button>
@@ -32,7 +32,7 @@
           유사도는 두 취향 분포의 코사인 유사도를 100점으로 환산한 값이에요. 좋아요가 적으면 점수가 크게 바뀔 수 있어요.
         </small>
         <details v-if="!isOwn && data.common?.length" class="common">
-          <summary>같이 좋아한 영화 <span aria-hidden="true">⌄</span></summary>
+          <summary>같이 좋아한 영화</summary>
           <div class="shared-posters">
             <RouterLink v-for="movie in data.common" :key="movie.id"
               :to="{ name: 'moviedetail', params: { movieId: movie.id } }">
@@ -80,25 +80,25 @@ async function load() {
 
 <style scoped>
 summary { display:flex; align-items:center; justify-content:space-between; cursor:pointer; padding:17px 20px; font-size:1.05rem; font-weight:700; }
-details[open] > summary span { transform:rotate(180deg); }
+
 .analysis { padding: 18px 22px 24px; word-break: keep-all; }
 .block { margin-bottom: 26px; }
 h3 { font-size: 1.15rem; font-weight: 700; }
 p, small { font-size: .9rem; line-height: 1.65; opacity: .85; }
 small { display: block; margin-top: 16px; }
 .bar { display: grid; grid-template-columns: 6em 1fr 4em; gap: 12px; align-items: center; font-size: .9rem; margin: 10px 0; }
-.bar div { background: #839abe40; border-radius: 8px; }
+.bar div { background: var(--line); border-radius: 8px; }
 .bar i { display: block; height: 9px; border-radius: inherit; background: var(--accent, #ebc883); }
 .bar b { text-align: right; }
- .common, .guide-link { display:block; margin-top:20px; border-top:1px solid #8493ab55; }
+ .common, .guide-link { display:block; margin-top:20px; border-top:1px solid var(--line); }
 .common summary { padding:16px 0; }
 .guide-link { padding-top:16px; color:inherit; }
 .shared-posters { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:18px; }
 .shared-posters a { color:inherit; text-decoration:none; font-size:.93rem; }
-.shared-posters img,.shared-posters span { display:grid; place-items:center; width:100%; aspect-ratio:2/3; object-fit:cover; border-radius:9px; margin-bottom:7px; background:#8997ae33; }
+.shared-posters img,.shared-posters span { display:grid; place-items:center; width:100%; aspect-ratio:2/3; object-fit:cover; border-radius:2px; margin-bottom:7px; background:#8997ae33; }
 @media(max-width:760px){ .shared-posters { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(max-width:480px){ .shared-posters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-.person { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #8493ab55; color: inherit; text-decoration: none; }
+.person { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
 .person span { min-width:0; overflow-wrap:anywhere; }
 .person b { flex:none; margin-left:12px; }
 .person strong { font-weight:700; text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1px; }

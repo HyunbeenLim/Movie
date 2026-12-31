@@ -23,8 +23,8 @@ body {
 }
 #app form .form-control::placeholder { color: #616b7d; }
 #app form .form-control:focus, #app .form-select:focus {
-  border-color: #91a8d0;
-  box-shadow: 0 0 0 3px #91a8d037;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--line);
 }
 
 .detail-hero .detail-action {
@@ -61,10 +61,10 @@ body { background: #2b3342; color: #f5f5f7; }
   --page: #101113;
   --surface: #1b1d20;
   --hero: #303535;
-  --hover: #3c4342;
-  --accent: #a9c8df;
+  --hover: #303033;
+  --accent: #ffa260;
   --ink: #f6f1ec;
-  --muted: #ced2cf;
+  --muted: #cccbd0;
   --line: #484a4e;
 }
 :root[data-theme="light"] {
@@ -72,7 +72,7 @@ body { background: #2b3342; color: #f5f5f7; }
   --hero: #dcd8d6;
   --hover: #e4e9ed;
   --surface: #fafbfc;
-  --accent: #315a76;
+  --accent: #161719;
   --ink: #17191c;
   --muted: #414c56;
   --line: #c4cbd1;
@@ -82,7 +82,7 @@ body { background: #2b3342; color: #f5f5f7; }
   background: var(--page);
   color: var(--ink);
 }
-[data-theme] #app :is(.site-header,.site-footer,.account-links,.detail-hero,.taste-panel,
+[data-theme] #app :is(.site-header,.site-footer,.account-links,.taste-panel,
   .review-form,.profile-inner > details,.card) {
   color: var(--ink);
   background: var(--surface);
@@ -103,7 +103,7 @@ body { background: #2b3342; color: #f5f5f7; }
   background: var(--hover); color: var(--ink);
 }
 [data-theme] #app :is(.review-rating,.stars i,.helpful[aria-pressed=true],.save-detail button[aria-pressed=true] svg) { color: var(--accent); }
-[data-theme="light"] #app .rating-buttons button { color: #575256; }
+[data-theme="light"] #app .rating-buttons button { color:var(--ink); }
 [data-theme="light"] #app .rating-buttons button:is(:hover,[aria-pressed=true]) { color: var(--accent); }
 [data-theme="light"] #app .btn-outline-light { color: var(--ink); border-color: #746d70; }
 [data-theme="light"] #app .btn-light,
@@ -114,8 +114,8 @@ body { background: #2b3342; color: #f5f5f7; }
 [data-theme] #app :is(.search,.browse-link,.taste div,.review-list li,.profile-section,.stars-panel,.arrows button,.helpful) { border-color:var(--line); }
 [data-theme] #app :is(.profile-monogram,.recommendation-notice) { background:#373135; border-color:#51484c; }
 [data-theme] #app :is(.site-brand,.guide-link,.person b,.theme) { color:var(--accent); }
-[data-theme="light"] #app .search:focus-within { border-color:var(--accent); box-shadow:0 0 0 2px #315a7620; }
-[data-theme="light"] #app .search li[aria-selected=true] { background:#315a7612; }
+[data-theme="light"] #app .search:focus-within { border-color:var(--accent); box-shadow:0 0 0 2px #16171920; }
+[data-theme="light"] #app .search li[aria-selected=true] { background:#16171912; }
 [data-theme] #app input[type=checkbox] { accent-color:var(--accent); }
 [data-theme] #app :is(.analysis p,.analysis small,.search small,.search input::placeholder) {
   color:var(--muted); opacity:1;
@@ -134,19 +134,19 @@ body { background: #2b3342; color: #f5f5f7; }
   background:var(--ink); border-color:var(--ink); color:var(--page);
 }
 [data-theme="dark"] #app :is(.recommendation-notice strong,.save-detail button[aria-pressed=true] svg) { color:var(--accent); }
-[data-theme="dark"] #app .save-detail button[aria-pressed=true]:hover svg { color:#285749; }
+[data-theme="dark"] #app .save-detail button[aria-pressed=true]:hover svg { color:#28221c; }
 [data-theme="dark"] #app :is(.form-control,.form-select) {
-  background-color:#353a3a;
+  background-color:#222326;
   color:var(--ink);
-  border-color:#697573;
+  border-color:#535459;
 }
 [data-theme="dark"] #app .form-select { --bs-form-select-bg-img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23f6f1ec' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E"); }
 [data-theme="dark"] #app .form-control::placeholder { color:var(--muted); }
 [data-theme="dark"] #app :is(.search:focus-within,.form-control:focus,.form-select:focus) {
-  border-color:var(--accent); box-shadow:0 0 0 2px #a9c8df26;
+  border-color:var(--accent); box-shadow:0 0 0 2px #ffa26026;
 }
 [data-theme="dark"] #app .search li[aria-selected=true] { background:var(--hover); }
-[data-theme="dark"] #app :is(.profile-monogram,.recommendation-notice) { background:#343b3a; border-color:var(--line); }
+[data-theme="dark"] #app :is(.profile-monogram,.recommendation-notice) { background:#252528; border-color:var(--line); }
 
 /* Shared editorial layout */
 body { margin:0; font-family:system-ui,"Malgun Gothic",sans-serif }
@@ -198,3 +198,40 @@ body { margin:0; font-family:system-ui,"Malgun Gothic",sans-serif }
   #app .catalog-header { gap:8px }
   #app .catalog-header > div { width:100% }
 }
+
+/* Flat disclosures share a single keyboard focus and open state. */
+#app :is(.guide,.profile-body,.social-panel,.picker-box) details > summary,
+#app .social-panel > summary {
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  padding:16px 0; cursor:pointer; list-style:none; color:var(--ink);
+  font-size:1rem; font-weight:650; line-height:1.5;
+}
+#app summary::-webkit-details-marker { display:none }
+#app :is(.guide,.profile-body,.social-panel,.picker-box) details > summary::after,
+#app .social-panel > summary::after {
+  content:""; width:8px; height:8px; margin-right:6px; flex:none;
+  border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg);
+}
+#app :is(.guide,.profile-body,.social-panel,.picker-box) details[open] > summary::after,
+#app .social-panel[open] > summary::after { transform:rotate(225deg) }
+#app :is(.profile-body,.guide,.social-panel,.picker-box) details > summary:is(:hover,:focus-visible),
+#app .social-panel[open] > summary { color:var(--accent) }
+#app summary:focus-visible { outline:2px solid var(--accent); outline-offset:3px }
+[data-theme] #app :is(.collection-form,.review-form,.profile-edit,.social-page) .form-control {
+  color:var(--ink); background:var(--surface); border:1px solid var(--line);
+  padding:11px 14px; border-radius:4px; line-height:1.6; box-shadow:none;
+}
+[data-theme] #app :is(.collection-form,.review-form,.profile-edit,.social-page) .form-control:focus {
+  border-color:var(--accent); box-shadow:0 0 0 1px var(--accent);
+}
+#app :is(.collection-form,.review-form,.profile-edit,.social-page) .form-control::placeholder { color:var(--muted) }
+#app :is(.collection-form,.review-form,.profile-edit) :is(.social-btn,.btn) {
+  background:var(--ink); color:var(--page); border:1px solid var(--ink); border-radius:4px;
+  padding:9px 16px; font-weight:600;
+}
+#app :is(.collection-form,.review-form,.profile-edit) :is(.social-btn,.btn):hover { background:var(--accent); border-color:var(--accent) }
+#app .detail-hero .picker-box { --surface:#232428; --page:#151619; background:#18191b; border-radius:4px }
+#app .profile-edit { max-width:760px; padding:36px 20px 80px }
+#app .profile-edit h2 { font-size:1.4rem; font-weight:700; padding-top:22px; border-top:1px solid var(--line); margin-bottom:22px }
+#app .profile-edit label { margin-bottom:6px }
+#app .profile-edit input[type=range] { accent-color:var(--accent) }

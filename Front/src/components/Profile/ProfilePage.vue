@@ -230,7 +230,7 @@ h1 {
 }
 .profile-pagination button:disabled { opacity: .45; cursor: default; }
 .review-list { padding: 0; margin: 0; list-style: none; }
-.review-list li + li { border-top: 1px solid #485469; margin-top: 14px; padding-top: 14px; }
+.review-list li + li { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; }
 .review-list a { color: inherit; font-weight: 700; text-underline-offset: 3px; }
 .review-list p { margin: 8px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .review-rating { margin-left: 12px; color: #f3d39b; }
@@ -250,13 +250,13 @@ aside { padding-right:2.5vw; border-right:1px solid var(--line); min-width:0 }
 .taste dt,.taste dd { font-size:1rem; margin:0 }
 aside :deep(.analysis) { padding:0 }
 aside :deep(.bar) { grid-template-columns:5em 1fr 3em; gap:6px }
-aside :deep(.bar i) { height:14px; border-radius:0; background:#638ba7 }
+aside :deep(.bar i) { height:9px; border-radius:0; background:var(--accent) }
 aside :deep(.shared-posters) { grid-template-columns:repeat(2,minmax(0,1fr)) }
 aside :deep(.person) { align-items:center }
 aside :deep(.person .avatar) { width:26px; height:26px }
 .shelf-tabs { display:flex; flex-wrap:wrap; gap:4px clamp(12px,3vw,54px); border-bottom:1px solid var(--line) }
 .shelf-tabs button { background:none; border:0; border-bottom:3px solid transparent; padding:6px 2px 12px; color:inherit; font-size:1.05rem }
-.shelf-tabs button[aria-pressed=true] { font-weight:700; border-color:#638ba7 }
+.shelf-tabs button[aria-pressed=true] { font-weight:700; border-color:var(--accent) }
 .profile-section { padding:24px 0; border:0 }
 @media(max-width:900px) {
   .profile-body { grid-template-columns:minmax(0,1fr); gap:22px }

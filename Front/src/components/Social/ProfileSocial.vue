@@ -20,7 +20,7 @@
       <summary>{{ own ? '내 컬렉션' : '공개 컬렉션' }}</summary>
       <div>
         <details v-if="own">
-          <summary>＋ 새 컬렉션 만들기</summary>
+          <summary>새 컬렉션 만들기</summary>
           <CollectionForm @saved="item => $router.push({name:'collection',params:{id:item.id}})" />
         </details>
         <CollectionList :items="items" :empty="own ? '아직 만든 컬렉션이 없어요.' : '아직 공개한 컬렉션이 없어요.'" />

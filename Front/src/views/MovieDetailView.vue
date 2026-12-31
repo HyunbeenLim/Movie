@@ -10,14 +10,14 @@
       <p v-else-if="!movie" role="alert">{{ movieError }}</p>
 
       <template v-else>
-        <section class="detail-hero" :class="{ plain: !movie.backdrop }" :aria-label="movie.title">
-          <img v-if="movie.backdrop" class="still" :src="'https://image.tmdb.org/t/p/w1280' + movie.backdrop" alt="" @error="$event.target.hidden=true">
-          <img
-            v-if="movie.poster"
-            class="detail-poster"
-            :src="`https://image.tmdb.org/t/p/w500/${movie.poster}`"
-            :alt="`${movie.title} 포스터`"
-          >
+        <section class="detail-hero" :aria-label="movie.title">
+          <div class="scene" aria-hidden="true">
+            <img v-if="backgroundUrl" :key="backgroundUrl" :src="backgroundUrl"
+              :class="{ fallback: !stillUrl }" alt="" @error="onBackgroundError">
+          </div>
+          <img v-if="posterUrl" class="detail-poster" :src="posterUrl"
+            :alt="movie.title + ' 포스터'" @error="posterFailed = true">
+          <div v-else class="detail-poster missing-art">포스터 준비 중</div>
 
           <div class="detail-copy">
             <h1>{{ movie.title }}</h1>
@@ -200,6 +200,19 @@ function languageLabel(code) {
 }
 
 const movie = ref(null);
+const stillFailed = ref(false);
+const posterFailed = ref(false);
+function tmdbImage(path, size) {
+  return path ? 'https://image.tmdb.org/t/p/' + size + '/' + path.replace(/^\/+/, '') : '';
+}
+const posterUrl = computed(() => posterFailed.value ? '' : tmdbImage(movie.value?.poster, 'w500'));
+const stillUrl = computed(() => stillFailed.value ? '' : tmdbImage(movie.value?.backdrop, 'w1280'));
+const backgroundUrl = computed(() => stillUrl.value || posterUrl.value);
+function onBackgroundError(event) {
+  if (event.target.src !== backgroundUrl.value) return;
+  if (stillUrl.value) stillFailed.value = true;
+  else posterFailed.value = true;
+}
 const loading = ref(true);
 const movieError = ref('');
 const showTrailer = ref(false);
@@ -325,6 +338,7 @@ watch(
     page.value = 1;
     sort.value = 'latest';
     movie.value = null;
+    stillFailed.value = posterFailed.value = false;
     movieError.value = '';
     showTrailer.value = false;
     reviewsReady.value = false;
@@ -537,14 +551,16 @@ time, .review-actions small { color:#b7c2d5; font-size:.82rem; }
 }
 </style>
 <style scoped>
-#app .detail-hero {
-  --ink:#fff; --muted:#e6e6e6; --accent:#ffe4a1; --hover:#ffffff18; --line:#ffffff45;
+[data-theme] #app .movie-detail .detail-hero {
+  --ink:#fff; --muted:#e6e6e6; --accent:#ffa35c; --hover:#ffffff18; --line:#ffffff45;
   isolation:isolate; background:#111214; color:white; border-radius:0;
   margin-inline:calc(-1 * var(--gutter)); padding:clamp(24px,3vw,50px) var(--gutter);
 }
-.plain .detail-copy { max-width:800px }
-.still,.detail-hero::before { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2 }
-.detail-hero::before { content:""; z-index:-1; background:linear-gradient(90deg,#101013fa 10%,#101013e8 33%,#101013b8 65%,#10101320) }
+.scene { position:absolute; inset:0; overflow:hidden; z-index:-1; background:#111214 }
+.scene img { width:100%; height:100%; object-fit:cover; object-position:70% 40% }
+.scene .fallback { position:absolute; right:0; width:68%; object-position:center 32%; filter:blur(6px) brightness(.72); transform:scale(1.04) }
+.scene::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,#101013 4%,#101013f5 33%,#101013ce 66%,#101013b8 75%,#10101330 97%) }
+.missing-art { display:grid; place-items:center; background:#242528; color:#ddd }
 #app .detail-poster { width:min(23%,300px); border-radius:1px }
 .detail-copy { max-width: min(660px,52%); overflow-wrap:anywhere }
 .film-actions,.film-votes,.film-votes :deep(.stars-panel) { display:flex; align-items:center; flex-wrap:wrap; gap:12px }
@@ -561,11 +577,14 @@ time, .review-actions small { color:#b7c2d5; font-size:.82rem; }
 #app .film-votes :deep(.stars i) { color:#ffd56e }
 #app .film-votes :deep(.rating-buttons button) { color:white }
 #app .detail-rating { position:static; border-left:1px solid #fff6; padding-left:10px }
-#app .genre-list li { background:none; padding:0; font-size:.95rem }
+[data-theme] #app .detail-hero .genre-list li { background:none; padding:0; font-size:.95rem }
+[data-theme] #app .movie-detail .review-form { background:transparent; border:0; padding:12px 0 }
+.review-card { border-color:var(--line) }
 .review-header a { font-weight:700; text-decoration:none }
 @media(max-width:800px) {
   .detail-copy { max-width:100% }
-  .detail-hero::before { background:#101013ce }
+  .scene::after { background:#101013de }
+  .scene .fallback { width:100% }
   #app .detail-poster { width:min(38%,164px) }
 }
 </style>

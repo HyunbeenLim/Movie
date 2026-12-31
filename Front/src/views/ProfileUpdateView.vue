@@ -1,5 +1,5 @@
 <template>
-  <div class="container">
+  <div class="container profile-edit">
     <h2>프로필 정보 수정하기</h2>
     <AvatarEditor />
     <form @submit.prevent="updateProfile">

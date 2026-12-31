@@ -5,18 +5,18 @@
     <p>여러 사람이 함께 좋아한 영화에서 취향의 공통점을 찾고, 내가 좋아한 영화와 연결해요.</p>
 
     <section>
-      <h2>01　좋아요에서 시작해요</h2>
+      <h2><span>01</span>좋아요에서 시작해요</h2>
       <p>영화 10편에 좋아요나 싫어요를 누르면 첫 추천을 받을 수 있어요.
         취향을 계산할 때는 좋아요를 누른 영화 중 모델이 학습한 작품을 사용해요.
         좋아요와 싫어요를 누른 영화는 모두 추천 목록에서 빼요.</p>
     </section>
     <section>
-      <h2>02　함께 좋아한 영화에서 패턴을 찾아요</h2>
+      <h2><span>02</span>함께 좋아한 영화에서 패턴을 찾아요</h2>
       <p>예를 들어 〈인터스텔라〉를 좋아한 사람 중에는 〈인셉션〉을 좋아한 사람도,
         〈그래비티〉를 좋아한 사람도 있을 수 있어요.
         이렇게 한 영화가 여러 취향에 걸쳐 있을 때, 내가 좋아한 다른 영화들도 함께 살펴봐요.</p>
       <details v-if="topics.length">
-        <summary>내 취향 분포 자세히 보기</summary>
+        <summary>내 취향 분포</summary>
         <p>사람들이 함께 좋아하는 영화에서 찾은 취향 패턴을 토픽(TOPIC)이라고 해요.</p>
         <p>좋아요를 누른 영화로 내 취향을 추정했어요. <strong>내 취향 전체를 100%로 보면</strong>,
           TOPIC 01의 비중은 <strong class="highlight">{{ topics[0].percent.toFixed(1) }}%</strong>예요.</p>
@@ -29,7 +29,7 @@
       </details>
     </section>
     <section>
-      <h2>03　내 취향에 가까운 영화부터 골라요</h2>
+      <h2><span>03</span>내 취향에 가까운 영화부터 골라요</h2>
       <p>각 취향이 내게서 차지하는 비중과 그 취향에서 영화가 갖는 비중을 곱해요.
         이 값을 모든 취향에 걸쳐 더한 뒤 점수가 높은 영화부터 최대 10편을 골라요.</p>
       <p v-if="!store.isLogin"><RouterLink :to="{name:'login'}">로그인하고 내 추천 예시 보기 →</RouterLink></p>
@@ -97,17 +97,24 @@ async function load() {
 watch(() => store.Token, load, {immediate:true});
 </script>
 <style scoped>
-.guide { max-width: 840px; margin:auto; padding:36px 22px 80px; line-height:1.85; word-break:keep-all; }
+.guide { max-width: 960px; margin:auto; padding:36px 22px 80px; line-height:1.85; word-break:keep-all; }
 a,button { color:inherit; text-underline-offset:4px; }
 button { background:none; border:1px solid currentColor; border-radius:8px; padding:8px 14px; }
 h1,h2,h3,strong,summary { font-weight:700; }
 h1 { font-size:clamp(1.65rem,4vw,2.5rem); margin:36px 0 14px; }
 h2 { font-size:1.21rem; margin-bottom:14px; }
 h3 { font-size:1.13rem; margin-bottom:14px; }
-section { padding:24px 0 12px; border-top:1px solid #79879c66; }
-details,article { padding:20px; background:var(--surface,#202a3b); border-radius:14px; margin:16px 0; }
-summary { cursor:pointer; }
-details p { margin:12px 0; }
+section { padding:32px 0 18px; border-top:1px solid var(--line); }
+.guide > p:first-of-type { margin-bottom:36px }
+p { color:var(--muted); overflow-wrap:anywhere }
+h2 { display:flex; align-items:baseline; gap:16px; line-height:1.45 }
+h2 span { font:italic 1.35rem Georgia,serif; color:var(--accent) }
+details,article { border-top:1px solid var(--line); margin:24px 0 0 }
+article { padding:24px 0 12px }
+details p { margin:10px 0 18px }
+.topic { font-size:.95rem }
+.topic .share { font-weight:800; }
+.topic strong:first-child { color:var(--muted); font-size:.82rem; letter-spacing:.04em }
 .topic {
   display:grid;
   grid-template-columns: 5.5rem 4.5rem repeat(3, minmax(0, 1fr));
@@ -130,5 +137,5 @@ details p { margin:12px 0; }
 }
 .films { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
 .films a { font-size:.94rem; text-decoration:none; overflow-wrap:anywhere; }
-img { display:block; width:100%; aspect-ratio:2/3; object-fit:cover; border-radius:9px; margin-bottom:8px; }
+img { display:block; width:100%; aspect-ratio:2/3; object-fit:cover; border-radius:2px; margin-bottom:8px; }
 </style>
