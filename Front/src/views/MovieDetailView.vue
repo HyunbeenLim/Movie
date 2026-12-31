@@ -552,7 +552,7 @@ time, .review-actions small { color:#b7c2d5; font-size:.82rem; }
 </style>
 <style scoped>
 [data-theme] #app .movie-detail .detail-hero {
-  --ink:#fff; --muted:#e6e6e6; --accent:#ffa35c; --hover:#ffffff18; --line:#ffffff45;
+  --ink:#fff; --muted:#e6e6e6; --accent:#c8cdd5; --hover:#ffffff18; --line:#ffffff45;
   isolation:isolate; background:#111214; color:white; border-radius:0;
   margin-inline:calc(-1 * var(--gutter)); padding:clamp(24px,3vw,50px) var(--gutter);
 }

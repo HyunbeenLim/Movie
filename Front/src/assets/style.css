@@ -62,9 +62,10 @@ body { background: #2b3342; color: #f5f5f7; }
   --surface: #1b1d20;
   --hero: #303535;
   --hover: #303033;
-  --accent: #ffa260;
-  --ink: #f6f1ec;
-  --muted: #cccbd0;
+  --accent: #c8cdd5;
+  --tab-line: #fff;
+  --ink: #f2f2f2;
+  --muted: #b8bac0;
   --line: #484a4e;
 }
 :root[data-theme="light"] {
@@ -143,7 +144,7 @@ body { background: #2b3342; color: #f5f5f7; }
 [data-theme="dark"] #app .form-select { --bs-form-select-bg-img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23f6f1ec' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E"); }
 [data-theme="dark"] #app .form-control::placeholder { color:var(--muted); }
 [data-theme="dark"] #app :is(.search:focus-within,.form-control:focus,.form-select:focus) {
-  border-color:var(--accent); box-shadow:0 0 0 2px #ffa26026;
+  border-color:var(--accent); box-shadow:0 0 0 2px #c8cdd526;
 }
 [data-theme="dark"] #app .search li[aria-selected=true] { background:var(--hover); }
 [data-theme="dark"] #app :is(.profile-monogram,.recommendation-notice) { background:#252528; border-color:var(--line); }

@@ -82,6 +82,7 @@
 </template>
 
 <script setup>
+import { useRoute, useRouter } from 'vue-router'
 import ProfileSocial from "@/components/Social/ProfileSocial.vue";
 import TastePanel from './TastePanel.vue';
 import ReviewText from '@/components/ReviewText.vue';
@@ -160,13 +161,18 @@ async function loadSection(key) {
   }
 }
 
+const route = useRoute()
+const router = useRouter()
 const active = ref('liked')
 function choose(key) {
+  if (props.isOwn && (route.query.tab || 'liked') !== key) {
+    router.replace({ query: { ...route.query, tab: key === 'liked' ? undefined : key } })
+  }
   active.value = key
   for (const item of sections) item.open = item.key === key
   if (key !== 'collections') loadSection(key)
 }
-choose('liked')
+choose(props.isOwn && sections.some(item => item.key === route.query.tab) ? route.query.tab : 'liked')
 
 function updateLikedMovies(movie) {
   loadTaste();
@@ -256,7 +262,7 @@ aside :deep(.person) { align-items:center }
 aside :deep(.person .avatar) { width:26px; height:26px }
 .shelf-tabs { display:flex; flex-wrap:wrap; gap:4px clamp(12px,3vw,54px); border-bottom:1px solid var(--line) }
 .shelf-tabs button { background:none; border:0; border-bottom:3px solid transparent; padding:6px 2px 12px; color:inherit; font-size:1.05rem }
-.shelf-tabs button[aria-pressed=true] { font-weight:700; border-color:var(--accent) }
+.shelf-tabs button[aria-pressed=true] { font-weight:700; border-color:var(--tab-line,var(--accent)) }
 .profile-section { padding:24px 0; border:0 }
 @media(max-width:900px) {
   .profile-body { grid-template-columns:minmax(0,1fr); gap:22px }

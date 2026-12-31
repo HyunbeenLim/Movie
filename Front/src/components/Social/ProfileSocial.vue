@@ -15,30 +15,32 @@
       <p v-if="!network[opened].length">아직 {{ labels[opened] }} 목록이 비어 있어요.</p>
     </div>
     <p v-if="error" role="alert">요청을 처리하지 못했어요. <button class="social-btn" @click="load">다시 시도</button></p>
-    <Teleport v-if="collections" to="#collection-shelf">
-    <details open class="social-panel">
-      <summary>{{ own ? '내 컬렉션' : '공개 컬렉션' }}</summary>
-      <div>
-        <details v-if="own">
-          <summary>새 컬렉션 만들기</summary>
-          <CollectionForm @saved="item => $router.push({name:'collection',params:{id:item.id}})" />
-        </details>
-        <CollectionList :items="items" :empty="own ? '아직 만든 컬렉션이 없어요.' : '아직 공개한 컬렉션이 없어요.'" />
-      </div>
-    </details>
-    <details v-if="own" class="social-panel">
-      <summary>저장한 컬렉션</summary>
-      <div><CollectionList :items="saved" empty="다른 회원의 공개 컬렉션을 저장해 보세요." /></div>
-    </details>
+    <Teleport v-if="collections && mounted" to="#collection-shelf">
+      <details class="social-panel">
+        <summary>{{ own ? '내 컬렉션' : '공개 컬렉션' }}</summary>
+        <div v-if="ready">
+          <CollectionList :items="items" :empty="own ? '아직 만든 컬렉션이 없어요.' : '아직 공개한 컬렉션이 없어요.'" />
+          <RouterLink v-if="own" class="create-link" :to="{name:'new-collection'}">
+            <span aria-hidden="true">＋</span> 새 컬렉션 만들기
+          </RouterLink>
+        </div>
+        <p v-else-if="!error" role="status">불러오는 중이에요.</p>
+      </details>
+      <details v-if="own" class="social-panel">
+        <summary>저장한 컬렉션</summary>
+        <div v-if="ready"><CollectionList :items="saved" empty="다른 회원의 공개 컬렉션을 저장해 보세요." /></div>
+        <p v-else-if="!error" role="status">불러오는 중이에요.</p>
+      </details>
     </Teleport>
   </section>
 </template>
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, onMounted } from 'vue';
 import { useMovieStore } from '@/stores/counter';
 import { social, memberRoute } from './api';
 import CollectionList from './CollectionList.vue';
-import CollectionForm from './CollectionForm.vue';
+const mounted = ref(false);
+onMounted(() => { mounted.value = true });
 
 const props = defineProps({ collections:Boolean, userId: [Number, String] });
 const store = useMovieStore();
@@ -79,4 +81,11 @@ async function follow() {
 .follow { color:var(--accent); }
 .names { display:flex; flex-wrap:wrap; gap:16px; margin:16px 0; overflow-wrap:anywhere; }
 .names a { color:inherit; }
+.social-panel :deep(.shelf > p) { margin:0; color:var(--muted); font-size:.95rem; }
+.create-link {
+  display:inline-flex; gap:5px; align-items:center; margin-top:14px;
+  padding:7px 12px; border:1px solid var(--line); border-radius:4px;
+  color:var(--ink); text-decoration:none; font-weight:600; font-size:.9rem;
+}
+.create-link:is(:hover,:focus-visible) { background:var(--ink); color:var(--page); }
 </style>
