@@ -1,15 +1,16 @@
 from django.db import transaction
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
-from movies.models import Movie, TMDBReview
-from movies.tmdb import SyncCommand, FetchError
+from movies.catalog import catalog
+from movies.models import TMDBReview
+from movies.tmdb import SyncCommand
 
 
 class Command(SyncCommand):
     help = "영어 리뷰의 개별 평점과 감성분석 결과를 학습용으로 저장"
 
     def targets(self, options):
-        return Movie.objects.order_by("-released_date").values_list("pk", flat=True)
+        return catalog().order_by("-released_date").values_list("pk", flat=True)
 
     def handle(self, *args, **options):
         self.analyzer = SentimentIntensityAnalyzer()
@@ -18,8 +19,8 @@ class Command(SyncCommand):
         self.stdout.write(f"평점 {self.rated} | 감성분석 {self.inferred} | 중립 제외 {self.neutral}")
 
     def sync(self, pk):
-        if not Movie.objects.filter(pk=pk).exists():
-            raise FetchError("영화 없음")
+        if not catalog().filter(pk=pk).exists():
+            return False
         rows = {}
         for row in self.api.pages(f"movie/{pk}/reviews", language="en-US"):
             details = row.get("author_details") or {}

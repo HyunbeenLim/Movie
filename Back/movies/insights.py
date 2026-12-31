@@ -13,6 +13,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from .catalog import catalog, ratings_in_catalog
 from .models import Movie, UserMovieLike
 from .recommender_system import infer_user_theta
 
@@ -46,7 +47,7 @@ def suggestions(request):
     q = request.GET.get("q", "").strip()[:100]
     if not q:
         return Response([])
-    rows = search_movies(Movie.objects.all(), q).order_by("-avg_rating", "pk")
+    rows = search_movies(catalog(), q).order_by("-avg_rating", "pk")
     return Response(list(rows.values("id", "title", "poster", "released_date",
                                      "directors", "cast_names")[:6]))
 
@@ -61,7 +62,7 @@ def reasons(beta, theta, ids, liked, recommendations):
         weights = beta[topic, liked]
         if weights.max() > 0 and beta[topic, columns[pk]] > 0:
             refs[pk] = int(ids[liked[weights.argmax()]])
-    names = dict(Movie.objects.filter(pk__in=refs.values()).values_list("pk", "title"))
+    names = dict(catalog().filter(pk__in=refs.values()).values_list("pk", "title"))
     return {pk: names[ref] for pk, ref in refs.items() if ref in names}
 
 
@@ -77,7 +78,7 @@ def insights(request, user_id):
     get_object_or_404(User, pk=user_id, is_active=True)
     me = request.user.pk
     own = user_id == me
-    likes = UserMovieLike.objects.filter(like=1, user__is_active=True)
+    likes = ratings_in_catalog().filter(like=1, user__is_active=True)
     guide = own and request.GET.get("guide") == "1"
     if not own or guide:
         likes = likes.filter(user_id__in=[me, user_id])
@@ -86,10 +87,10 @@ def insights(request, user_id):
         by_user[uid].add(mid)
     result = {"minimum": MIN_LIKES, "topics": [], "matches": [], "genres": []}
     if not own:
-        result["common"] = list(Movie.objects.filter(pk__in=by_user[me] & by_user[user_id])
+        result["common"] = list(catalog().filter(pk__in=by_user[me] & by_user[user_id])
                                 .order_by("-avg_rating", "pk").values("id", "title", "poster"))
     if own and not guide:
-        genres = Counter(Movie.objects.filter(pk__in=by_user[me], genres__isnull=False)
+        genres = Counter(catalog().filter(pk__in=by_user[me], genres__isnull=False)
                          .values_list("genres__genre", flat=True))
         result["genres"] = genres.most_common(5)
     try:
@@ -115,7 +116,7 @@ def insights(request, user_id):
 
     if guide:
         top = [[int(ids[j]) for j in np.argsort(-row)[:3]] for row in beta]
-        titles = dict(Movie.objects.filter(pk__in=sum(top, [])).values_list("pk", "title"))
+        titles = dict(catalog().filter(pk__in=sum(top, [])).values_list("pk", "title"))
         result["topics"] = [
             {"percent": round(float(theta[i]) * 100, 1),
              "examples": [titles[pk] for pk in top[i] if pk in titles]}

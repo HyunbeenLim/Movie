@@ -4,6 +4,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from .catalog import catalog, ratings_in_catalog
 from .models import Bookmark, Genre, Movie, Review, StarRating, UserMovieLike
 from .serializers import MovieSerializer
 
@@ -11,7 +12,7 @@ from .serializers import MovieSerializer
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def bookmarks(request):
-    saved = Bookmark.objects.filter(user=request.user).order_by("-pk")
+    saved = Bookmark.objects.filter(user=request.user, movie__in=catalog()).order_by("-pk")
     if request.GET.get("ids"):
         return Response(list(saved.values_list("movie_id", flat=True)))
     rows = saved.select_related("movie").prefetch_related("movie__genres")
@@ -21,7 +22,7 @@ def bookmarks(request):
 @api_view(["PUT", "DELETE"])
 @permission_classes([IsAuthenticated])
 def bookmark(request, movie_pk):
-    movie = get_object_or_404(Movie, pk=movie_pk)
+    movie = get_object_or_404(catalog(), pk=movie_pk)
     if request.method == "PUT":
         Bookmark.objects.get_or_create(user=request.user, movie=movie)
     else:
@@ -32,7 +33,7 @@ def bookmark(request, movie_pk):
 @api_view(["PUT", "DELETE"])
 @permission_classes([IsAuthenticated])
 def stars(request, movie_pk):
-    movie = get_object_or_404(Movie, pk=movie_pk)
+    movie = get_object_or_404(catalog(), pk=movie_pk)
     if request.method == "DELETE":
         StarRating.objects.filter(movie=movie, user=request.user).delete()
         return Response({"score": None})
@@ -46,7 +47,7 @@ def stars(request, movie_pk):
 @api_view(["PUT", "DELETE"])
 @permission_classes([IsAuthenticated])
 def helpful(request, movie_pk, review_pk):
-    review = get_object_or_404(Review, pk=review_pk, movie_id=movie_pk)
+    review = get_object_or_404(Review.objects.filter(movie__in=catalog()), pk=review_pk, movie_id=movie_pk)
     if review.user_id == request.user.pk:
         return Response(status=403)
     if request.method == "PUT":
@@ -59,7 +60,7 @@ def helpful(request, movie_pk, review_pk):
 def review_rows(user):
     score = StarRating.objects.filter(movie_id=OuterRef("movie_id"), user_id=OuterRef("user_id"))
     voted = Review.user_likes.through.objects.filter(review_id=OuterRef("pk"), user_id=user.pk)
-    return Review.objects.select_related("user").annotate(
+    return Review.objects.filter(movie__in=catalog()).select_related("user").annotate(
         current_score=Subquery(score.values("score")[:1]),
         helpful_count=Count("user_likes"), helpful=Exists(voted),
     ).order_by("-created_at", "-pk")
@@ -67,7 +68,7 @@ def review_rows(user):
 
 @api_view(["GET"])
 def taste(request, user_id):
-    ratings = UserMovieLike.objects.filter(user_id=user_id)
+    ratings = ratings_in_catalog().filter(user_id=user_id)
     likes = ratings.filter(like=1).values("movie_id")
     top = Genre.objects.filter(movies__in=likes).annotate(
         total=Count("movies")

@@ -8,6 +8,7 @@ from rest_framework.authentication import TokenAuthentication, BasicAuthenticati
 from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from .serializers import MovieListSerializer, MovieSerializer, GenreListSerializer, ReviewSerializer, ReviewWithMovieSerializer, UserGenrePreferenceSerializer
+from .catalog import catalog, ratings_in_catalog
 from .models import Movie, Genre, UserMovieLike, UserGenrePreference, Review
 from rest_framework.permissions import IsAuthenticated
 from django.contrib.auth import get_user_model
@@ -36,7 +37,7 @@ def serialize_movie_list(request, movies):
 
     if request.user.is_authenticated:
         ratings = dict(
-            UserMovieLike.objects.filter(user=request.user)
+            ratings_in_catalog().filter(user=request.user)
             .values_list("movie_id", "like")
         )
 
@@ -48,7 +49,7 @@ def serialize_movie_list(request, movies):
 
 @api_view(['GET'])
 def index(request):
-    movies = Movie.objects.all()
+    movies = catalog()
     if request.query_params.get("latest") == "1":
         latest = movies.order_by("-released_date", "id")[:5]
         return Response(serialize_movie_list(request, latest))
@@ -83,7 +84,7 @@ def index(request):
         movies = search_movies(movies, query)
 
     if request.user.is_authenticated and request.GET.get("unrated") == "1":
-        rated = UserMovieLike.objects.filter(user=request.user).values("movie_id")
+        rated = ratings_in_catalog().filter(user=request.user).values("movie_id")
         movies = movies.exclude(pk__in=rated)
     order = "-avg_rating" if request.GET.get("sort") == "rating" else "-released_date"
     paginator = Paginator(movies.order_by(order, "id"), 30)
@@ -101,7 +102,7 @@ def search(request):
     if request.method == 'GET':
         # 검색 쿼리 설정
         search_query = request.GET.get('search', '')
-        movies = Movie.objects.all()
+        movies = catalog()
         if search_query:
             movies = movies.filter(Q(title__icontains=search_query) | Q(overview__icontains=search_query))
             print('검색 동작!!')
@@ -122,16 +123,16 @@ def genre(request):
 def movie_genre(request, genre_id):
     if request.method == 'GET':
         genre = Genre.objects.get(id=genre_id)
-        movies = Movie.objects.filter(genres=genre)
+        movies = catalog().filter(genres=genre)
         return Response(serialize_movie_list(request, movies))
 
 @api_view(['GET'])
 def movie_detail(request, movie_pk):
-    movie = get_object_or_404(Movie.objects.prefetch_related("genres"), pk=movie_pk)
+    movie = get_object_or_404(catalog().prefetch_related("genres"), pk=movie_pk)
     ratings = {}
     if request.user.is_authenticated:
         ratings = dict(
-            UserMovieLike.objects.filter(user=request.user, movie=movie)
+            ratings_in_catalog().filter(user=request.user, movie=movie)
             .values_list("movie_id", "like")
         )
     data = MovieListSerializer(movie, context={"ratings": ratings}).data
@@ -145,7 +146,7 @@ def movie_detail(request, movie_pk):
     except (FileNotFoundError, KeyError):
         # Older models and films without training data have no neighbors.
         return Response(data)
-    cards = serialize_movie_list(request, Movie.objects.filter(pk__in=ids))
+    cards = serialize_movie_list(request, catalog().filter(pk__in=ids))
     by_id = {card["id"]: card for card in cards}
     data["similar"] = [by_id[pk] for pk in ids if pk in by_id]
     return Response(data)
@@ -153,7 +154,7 @@ def movie_detail(request, movie_pk):
 
 @api_view(['GET', 'POST'])
 def reviews(request, movie_pk):
-    movie = get_object_or_404(Movie, pk=movie_pk)
+    movie = get_object_or_404(catalog(), pk=movie_pk)
     if request.method == 'POST':
         if not request.user.is_authenticated:
             return Response(status=401)
@@ -169,7 +170,7 @@ def reviews(request, movie_pk):
 @authentication_classes([TokenAuthentication, BasicAuthentication])
 def movie_like(request, movie_pk, preference):
     if request.method == 'POST':
-        movie = get_object_or_404(Movie, pk=movie_pk)
+        movie = get_object_or_404(catalog(), pk=movie_pk)
         # UserMovieLike 인스턴스를 조회하거나 생성
         user_like, created = UserMovieLike.objects.get_or_create(user=request.user, movie=movie)
 
@@ -244,8 +245,8 @@ def movie_like(request, movie_pk, preference):
 # @permission_classes([IsAuthenticated])
 @api_view(['GET'])
 def liked_movies(request, user_id):
-    liked_ids = UserMovieLike.objects.filter(user_id=user_id, like=1).values("movie_id")
-    movies = Movie.objects.filter(pk__in=liked_ids).prefetch_related("genres").order_by("id")
+    liked_ids = ratings_in_catalog().filter(user_id=user_id, like=1).values("movie_id")
+    movies = catalog().filter(pk__in=liked_ids).prefetch_related("genres").order_by("id")
     return Response(MovieSerializer(movies, many=True).data)
 
 def model_version(stat):
@@ -261,7 +262,7 @@ def trained_catalog_size(path, version):
             return None
         if "catalog_size" in model.files:
             return int(model["catalog_size"])
-        return Movie.objects.count()
+        return catalog().count()
 
 
 # 좋아요/싫어요 개수 출력
@@ -269,7 +270,7 @@ def trained_catalog_size(path, version):
 @permission_classes([IsAuthenticated])
 def like_unlike_count(request):
     user = request.user
-    like_unlike_count = UserMovieLike.objects.filter(user_id=user.pk).count()
+    like_unlike_count = ratings_in_catalog().filter(user_id=user.pk).count()
     try:
         path = Path(settings.BASE_DIR) / "movie_model.npz"
         version = model_version(path.stat())
@@ -305,7 +306,7 @@ def make_recommendations(request):
         )
 
     ratings = list(
-        UserMovieLike.objects.filter(user=request.user)
+        ratings_in_catalog().filter(user=request.user)
         .values_list("movie_id", "like")
     )
     rated_ids = {movie_id for movie_id, _ in ratings}
@@ -316,10 +317,11 @@ def make_recommendations(request):
 
     scores = theta @ beta
     ranked_columns = np.argsort(-scores, kind="stable")
+    eligible = set(catalog().values_list("pk", flat=True))
     recommendations = [
         int(movie_ids[column])
         for column in ranked_columns
-        if movie_ids[column] not in rated_ids
+        if movie_ids[column] in eligible and movie_ids[column] not in rated_ids
     ][:10]
 
     return JsonResponse({"recommendations": recommendations, "model_version": version,
@@ -330,7 +332,7 @@ def make_recommendations(request):
 @api_view(['DELETE'])
 @permission_classes([IsAuthenticated])
 def delete_review(request, movie_pk, review_pk):
-    review = get_object_or_404(Review, pk=review_pk, movie__pk=movie_pk)
+    review = get_object_or_404(Review.objects.filter(movie__in=catalog()), pk=review_pk, movie__pk=movie_pk)
     
     # 리뷰 작성자와 현재 사용자가 같은지 확인
     if review.user != request.user:
@@ -344,7 +346,7 @@ def delete_review(request, movie_pk, review_pk):
 @api_view(['PUT'])
 @permission_classes([IsAuthenticated])
 def update_review(request, movie_pk, review_pk):
-    review = get_object_or_404(Review, pk=review_pk, movie__pk=movie_pk)
+    review = get_object_or_404(Review.objects.filter(movie__in=catalog()), pk=review_pk, movie__pk=movie_pk)
     
     # 리뷰 작성자와 현재 사용자가 같은지 확인
     if review.user != request.user:

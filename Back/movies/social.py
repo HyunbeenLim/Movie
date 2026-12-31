@@ -7,6 +7,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from .catalog import catalog
 from .models import Collection, Movie, User
 
 
@@ -73,7 +74,7 @@ def collections(request):
         movie_id = request.data.get("movie_id")
         movie = None
         if movie_id is not None:
-            movie = get_object_or_404(Movie, pk=serializers.IntegerField(min_value=1).run_validation(movie_id))
+            movie = get_object_or_404(catalog(), pk=serializers.IntegerField(min_value=1).run_validation(movie_id))
         with transaction.atomic():
             item = form.save(owner=me)
             if movie:
@@ -92,11 +93,11 @@ def collections(request):
     else:
         owner = serializers.IntegerField(min_value=1).run_validation(request.GET.get("owner"))
         rows = rows.filter(owner_id=owner)
-    entries = Collection.movies.through.objects.filter(collection_id=OuterRef("pk"))
+    entries = Collection.movies.through.objects.filter(collection_id=OuterRef("pk"), movie__in=catalog())
     movie_id = request.GET.get("movie")
     if movie_id:
         entries = entries.filter(movie_id=serializers.IntegerField(min_value=1).run_validation(movie_id))
-    rows = rows.annotate(total=Count("movies"), contains=Exists(entries)).order_by("-updated", "-pk")
+    rows = rows.annotate(total=Count("movies", filter=Q(movies__in=catalog())), contains=Exists(entries)).order_by("-updated", "-pk")
     return Response([{**summary(c), "count": c.total, "contains": c.contains} for c in rows])
 
 
@@ -112,7 +113,7 @@ def collection(request, pk):
         form = CollectionForm(item, data=request.data, partial=True)
         form.is_valid(raise_exception=True)
         form.save()
-    movies = item.movies.order_by("-released_date", "pk").values("id", "title", "poster")
+    movies = item.movies.filter(pk__in=catalog()).order_by("-released_date", "pk").values("id", "title", "poster")
     return Response({**summary(item), "movies": list(movies),
                      "saved": request.user.is_authenticated and item.saved_by.filter(pk=request.user.pk).exists()})
 
@@ -121,7 +122,7 @@ def collection(request, pk):
 @permission_classes([IsAuthenticated])
 def collection_movie(request, pk, movie_id):
     item = get_object_or_404(Collection, pk=pk, owner=request.user)
-    movie = get_object_or_404(Movie, pk=movie_id)
+    movie = get_object_or_404(catalog(), pk=movie_id)
     with transaction.atomic():
         if request.method == "PUT":
             item.movies.add(movie)

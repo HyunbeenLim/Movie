@@ -15,7 +15,7 @@ class MovieTests(APITestCase):
         cls.me = get_user_model().objects.create(username="one", nickname="first")
         cls.other = get_user_model().objects.create(username="two", nickname="second")
         for pk, year, rating in [(1, 2020, 9), (2, 2024, 5), (3, 2021, 8)]:
-            Movie.objects.create(pk=pk, title=f"film {pk}", released_date=f"{year}-01-01",
+            Movie.objects.create(pk=pk, title=f"영화 {pk}", released_date=f"{year}-01-01",
                                  avg_rating=rating, adult=False)
         Movie.objects.get(pk=1).genres.add(Genre.objects.create(genre="SF"))
 
@@ -107,3 +107,15 @@ class MovieTests(APITestCase):
             np.savez(path, similar_2=neighbors[2])
             rows = self.client.get("/movies/2/").data["similar"]
             self.assertEqual([r["id"] for r in rows], [3, 1])
+
+    def test_hidden_movie_keeps_activity_but_is_not_recommended(self):
+        Movie.objects.filter(pk=2).update(title="1917")
+        Movie.objects.filter(pk=3).update(title="Title")
+        UserMovieLike.objects.create(movie_id=2, user=self.me, like=1)
+        self.assertEqual(self.client.get("/movies/taste/1/").data["rated"], 0)
+        self.assertEqual(self.client.get("/movies/2/").status_code, 404)
+        self.assertEqual([r["id"] for r in self.client.get("/movies/?latest=1").data], [1])
+        with TemporaryDirectory() as folder, self.settings(BASE_DIR=folder):
+            np.savez(Path(folder) / "movie_model.npz", beta=np.array([[.1, .2, .7]]), movie_ids=[1, 2, 3])
+            self.assertEqual(self.client.get("/movies/recommendations/").json()["recommendations"], [1])
+        self.assertTrue(UserMovieLike.objects.filter(movie_id=2).exists())

@@ -5,9 +5,10 @@ from tempfile import NamedTemporaryFile
 import numpy as np
 import pandas as pd
 from django.conf import settings
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
-from movies.models import Movie, TMDBReview, UserMovieLike
+from movies.catalog import catalog, ratings_in_catalog
+from movies.models import TMDBReview
 from movies.recommender_system import df2triplet, lda, make_id
 
 
@@ -30,10 +31,11 @@ def merge_external(legacy):
     def normalize(name):
         return "".join(c for c in name if c.isalnum()).casefold()
 
-    by_pair = {(row["movie_id"], normalize(row["user_name"])): row for row in legacy}
+    eligible = set(catalog().values_list("pk", flat=True))
+    by_pair = {(row["movie_id"], normalize(row["user_name"])): row for row in legacy if row["movie_id"] in eligible}
     current = {}
     aliases = {}
-    for review in TMDBReview.objects.exclude(like=None).order_by("modified", "pk"):
+    for review in TMDBReview.objects.filter(movie__in=catalog()).exclude(like=None).order_by("modified", "pk"):
         name = review.username.casefold()
         for alias in (review.author, review.username):
             key = normalize(alias)
@@ -55,7 +57,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         base_dir = Path(settings.BASE_DIR)
-        catalog_size = Movie.objects.count()
+        catalog_size = catalog().count()
         fixture_path = base_dir / "movies" / "fixtures" / "sentiment.json"
 
         with fixture_path.open(encoding="utf-8") as file:
@@ -67,11 +69,13 @@ class Command(BaseCommand):
                 "user_name": f"site:{user_id}",
                 "like": like,
             }
-            for movie_id, user_id, like in UserMovieLike.objects.values_list(
+            for movie_id, user_id, like in ratings_in_catalog().values_list(
                 "movie_id", "user_id", "like"
             )
         )
 
+        if not any(row["like"] == 1 for row in ratings):
+            raise CommandError("한국어 제목 영화의 긍정 평가가 없어 기존 모델을 유지합니다.")
         triplet = df2triplet(make_id(pd.DataFrame(ratings)))
         model = lda(triplet, 5)
         movie_ids = (

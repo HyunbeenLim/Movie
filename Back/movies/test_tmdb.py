@@ -12,21 +12,21 @@ from movies.tmdb import FetchError
 @patch.dict("os.environ", {"TMDB_READ_TOKEN": "mock"})
 class SyncTests(TestCase):
     def setUp(self):
-        Movie.objects.create(pk=11, title="old", poster="/old", released_date="1977-01-01",
+        Movie.objects.create(pk=11, title="이전", poster="/old", released_date="1977-01-01",
                              avg_rating=7, adult=False, youtube_key="original")
 
     def test_refresh(self, get):
-        get.return_value = dict(id=11, title="new", adult=False, release_date="1977-01-01",
+        get.return_value = dict(id=11, title="신작", adult=False, release_date="1977-01-01",
                                 vote_average=8, credits={"cast": [{"name": "Actor"}]})
         call_command("update_movies", ids=[11])
         movie = Movie.objects.get()
         self.assertEqual((movie.title, movie.poster, movie.youtube_key, movie.cast_names),
-                         ("new", "/old", "original", ["Actor"]))
+                         ("신작", "/old", "original", ["Actor"]))
 
     def test_discover(self, get):
         get.side_effect = [
             dict(results=[dict(id=12, poster_path="/new")], total_pages=1),
-            dict(id=12, title="film", poster_path="/new", adult=False, vote_average=7,
+            dict(id=12, title="영화", poster_path="/new", adult=False, vote_average=7,
                  release_date="2024-01-01", genres=[dict(id=5, name="Drama")]),
             dict(results=[dict(site="YouTube", type="Trailer", key="abc")]),
         ]
@@ -53,3 +53,23 @@ class SyncTests(TestCase):
         with self.assertRaises(CommandError):
             call_command("update_reviews")
         self.assertFalse(TMDBReview.objects.exists())
+
+    def test_skip_untranslated_and_recover_missing_art(self, get):
+        get.return_value = dict(id=77, title="Foreign", original_title="Foreign",
+                                adult=False, poster_path="/abc", release_date="2024-01-01")
+        call_command("update_movies", ids=[77])
+        self.assertFalse(Movie.objects.filter(pk=77).exists())
+        get.reset_mock()
+        get.return_value = {"backdrops": [{"file_path": "/wide.jpg"}]}
+        call_command("update_movies", missing_backdrops=True)
+        call_command("update_movies", missing_backdrops=True)
+        get.assert_called_once_with("movie/11/images")
+        self.assertEqual(Movie.objects.get(pk=11).backdrop, "/wide.jpg")
+
+    def test_external_exclusion(self, get):
+        movie = Movie.objects.create(pk=55, title="Only English", released_date="2024-01-01",
+                                     avg_rating=7, adult=False)
+        TMDBReview.objects.create(pk="review", movie=movie, username="user", like=1)
+        self.assertEqual(merge_external([dict(movie_id=55, user_name="u", like=1)]), [])
+        call_command("update_reviews", ids=[55])
+        get.assert_not_called()

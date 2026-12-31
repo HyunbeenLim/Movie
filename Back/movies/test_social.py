@@ -7,7 +7,7 @@ class SocialTests(APITestCase):
     def setUp(self):
         self.owner = User.objects.create(username="alice", nickname="별 하나")
         self.other = User.objects.create(username="bob", nickname="달")
-        self.movie = Movie.objects.create(title="Film", released_date="2020-01-01", avg_rating=8, adult=False)
+        self.movie = Movie.objects.create(title="영화", released_date="2020-01-01", avg_rating=8, adult=False)
         self.client.force_authenticate(self.owner)
         self.base = "/movies/collections/"
         response = self.client.post(self.base, {"title": "First", "movie_id": self.movie.pk}, format="json")
