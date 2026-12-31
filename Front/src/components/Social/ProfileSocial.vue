@@ -10,12 +10,13 @@
     </div>
     <div v-if="opened" class="names">
       <RouterLink v-for="person in network[opened]" :key="person.id" :to="memberRoute(person.id)">
-        <strong>{{ person.nickname }}</strong> 님
+        <UserAvatar :user-id="person.id" /><strong>{{ person.nickname }}</strong> 님
       </RouterLink>
       <p v-if="!network[opened].length">아직 {{ labels[opened] }} 목록이 비어 있어요.</p>
     </div>
     <p v-if="error" role="alert">요청을 처리하지 못했어요. <button class="social-btn" @click="load">다시 시도</button></p>
-    <details class="social-panel">
+    <Teleport v-if="collections" to="#collection-shelf">
+    <details open class="social-panel">
       <summary>{{ own ? '내 컬렉션' : '공개 컬렉션' }}</summary>
       <div>
         <details v-if="own">
@@ -29,6 +30,7 @@
       <summary>저장한 컬렉션</summary>
       <div><CollectionList :items="saved" empty="다른 회원의 공개 컬렉션을 저장해 보세요." /></div>
     </details>
+    </Teleport>
   </section>
 </template>
 <script setup>
@@ -38,7 +40,7 @@ import { social, memberRoute } from './api';
 import CollectionList from './CollectionList.vue';
 import CollectionForm from './CollectionForm.vue';
 
-const props = defineProps({ userId: [Number, String] });
+const props = defineProps({ collections:Boolean, userId: [Number, String] });
 const store = useMovieStore();
 const own = computed(() => String(store.userId) === String(props.userId));
 const labels = { followers: '팔로워', following: '팔로잉' };

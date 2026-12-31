@@ -56,6 +56,7 @@ class Command(SyncCommand):
         fields = {
             "title": data.get("title") or data.get("original_title"),
             "overview": data.get("overview"), "poster": data.get("poster_path"),
+            "backdrop": data.get("backdrop_path"),
             "language": data.get("original_language"), "running_time": data.get("runtime"),
             "nation": ", ".join(data.get("origin_country") or [])[:100],
             "directors": [p["name"] for p in credits.get("crew", []) if p["job"] == "Director"],

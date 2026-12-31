@@ -7,7 +7,7 @@
     <section v-else-if="query.trim()">
       <p v-if="!rows.length">일치하는 회원이 없어요.</p>
       <RouterLink class="member-row" v-for="person in rows" :key="person.id" :to="memberRoute(person.id)">
-        <span><strong>{{ person.nickname }}</strong> 님</span>
+        <span><UserAvatar :user-id="person.id" /><strong>{{ person.nickname }}</strong> 님</span>
         <small>팔로워 {{ person.fans }}명 →</small>
       </RouterLink>
       <p v-if="rows.length === 30">최대 30명까지 표시해요. 닉네임을 더 입력해 보세요.</p>

@@ -58,24 +58,24 @@ body { background: #2b3342; color: #f5f5f7; }
 #app .card { background: #242e40; color: #f5f5f7; }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #1e2021;
-  --surface: #292c2d;
+  --page: #101113;
+  --surface: #1b1d20;
   --hero: #303535;
   --hover: #3c4342;
-  --accent: #a8d9c5;
+  --accent: #a9c8df;
   --ink: #f6f1ec;
   --muted: #ced2cf;
-  --line: #515958;
+  --line: #484a4e;
 }
 :root[data-theme="light"] {
-  --page: #e7e5e2;
+  --page: #f4f5f6;
   --hero: #dcd8d6;
-  --hover: #e3dedc;
-  --surface: #f3f1ee;
-  --accent: #85384c;
-  --ink: #262427;
-  --muted: #464147;
-  --line: #c9c3c0;
+  --hover: #e4e9ed;
+  --surface: #fafbfc;
+  --accent: #315a76;
+  --ink: #17191c;
+  --muted: #414c56;
+  --line: #c4cbd1;
 }
 [data-theme] body,
 [data-theme] #app :is(.home-background,.profile,.movie-detail,.profile-status,.catalog) {
@@ -109,13 +109,13 @@ body { background: #2b3342; color: #f5f5f7; }
 [data-theme="light"] #app .btn-light,
 [data-theme="light"] #app .btn-outline-light:hover { color:white; background:var(--accent); border-color:var(--accent); }
 [data-theme="light"] #app :is(.review-error,.rating-buttons + small) { color:#a42d43; }
-[data-theme="light"] #app :is(.form-control,.form-select) { background-color:#ebe9e6; }
+[data-theme="light"] #app :is(.form-control,.form-select) { background-color:#edf0f3; }
 [data-theme] #app :is(.site-header,.site-footer) { background:var(--page); }
 [data-theme] #app :is(.search,.browse-link,.taste div,.review-list li,.profile-section,.stars-panel,.arrows button,.helpful) { border-color:var(--line); }
 [data-theme] #app :is(.profile-monogram,.recommendation-notice) { background:#373135; border-color:#51484c; }
 [data-theme] #app :is(.site-brand,.guide-link,.person b,.theme) { color:var(--accent); }
-[data-theme="light"] #app .search:focus-within { border-color:var(--accent); box-shadow:0 0 0 2px #85384c20; }
-[data-theme="light"] #app .search li[aria-selected=true] { background:#85384c12; }
+[data-theme="light"] #app .search:focus-within { border-color:var(--accent); box-shadow:0 0 0 2px #315a7620; }
+[data-theme="light"] #app .search li[aria-selected=true] { background:#315a7612; }
 [data-theme] #app input[type=checkbox] { accent-color:var(--accent); }
 [data-theme] #app :is(.analysis p,.analysis small,.search small,.search input::placeholder) {
   color:var(--muted); opacity:1;
@@ -143,7 +143,58 @@ body { background: #2b3342; color: #f5f5f7; }
 [data-theme="dark"] #app .form-select { --bs-form-select-bg-img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23f6f1ec' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E"); }
 [data-theme="dark"] #app .form-control::placeholder { color:var(--muted); }
 [data-theme="dark"] #app :is(.search:focus-within,.form-control:focus,.form-select:focus) {
-  border-color:var(--accent); box-shadow:0 0 0 2px #a8d9c526;
+  border-color:var(--accent); box-shadow:0 0 0 2px #a9c8df26;
 }
 [data-theme="dark"] #app .search li[aria-selected=true] { background:var(--hover); }
 [data-theme="dark"] #app :is(.profile-monogram,.recommendation-notice) { background:#343b3a; border-color:var(--line); }
+
+/* Shared editorial layout */
+body { margin:0; font-family:system-ui,"Malgun Gothic",sans-serif }
+#app { --gutter:clamp(16px,3.2vw,56px); --measure:1580px }
+#app :is(.site-nav,.movie-home,.footer-inner,.catalog-inner,.profile-inner,.detail-content) {
+  box-sizing:border-box; width:100%; max-width:var(--measure); margin:auto; padding-inline:var(--gutter);
+}
+#app :is(.site-brand,.footer-brand) { font:italic bold 1.65rem Georgia,serif; color:var(--ink) }
+#app .site-links { column-gap:clamp(14px,3vw,48px) }
+#app .browse-link { padding:0; border:0; font-size:inherit }
+#app .theme,#app .spread-title a { color:var(--ink) }
+#app .account-menu summary { overflow-wrap:anywhere }
+#app .site-header { border-bottom:1px solid var(--line) }
+@media(min-width:768px) {
+  #app .site-nav { grid-template-columns:1fr auto auto; min-height:82px }
+  #app .search:not(:has(input:focus)) { border-color:transparent; background:none; width:42px }
+  #app .search:not(:has(input:focus)) input { width:0; padding:0 }
+  #app .search:has(input:focus) { width:min(27vw,340px) }
+}
+.spread-title { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; min-height:44px; margin-bottom:22px }
+.spread-title h2,.profile-body h2 { font-size:clamp(1.15rem,1.7vw,1.65rem); font-weight:700; margin:0 }
+.spread-title a { font-size:.94rem; text-decoration:none }
+.spread-title a:hover { text-decoration:underline }
+#app .poster { border-radius:1px }
+#app .movie-card h3 { font-weight:650; font-size:1rem }
+#app .movie-card:has(.rating-buttons) { padding-bottom:6px }
+#app .movie-card:has(.rating-buttons) .movie-link small { display:block; padding-right:72px; min-height:24px }
+#app .movie-card .rating-buttons { position:absolute; right:0; bottom:0; gap:0 }
+#app .movie-card .rating-buttons button { min-width:34px; padding:4px }
+#app .movie-card:has(.rating-buttons) .movie-link:not(:has(small)) { padding-bottom:26px }
+#app .catalog-header { align-items:center }
+#app .catalog-header h1 { display:inline; font-size:1.85rem; margin-right:12px }
+#app .catalog-header .unrated { padding:0; order:0 }
+#app .catalog-header label:has(select) { order:1 }
+#app :is(.catalog-header,.section-heading) select {
+  background-color:transparent; color:var(--ink); border:none; min-width:0; width:auto; margin:0
+}
+#app select option { background:var(--surface); color:var(--ink) }
+#app :is(.pagination-bar button,.profile-action,.helpful) { border:0; color:var(--ink) }
+@media(min-width:992px) {
+  #app .catalog .poster-grid { grid-template-columns:repeat(6,minmax(0,1fr)) }
+}
+@media(max-width:575px) {
+  #app .site-nav { font-size:.84rem }
+  #app .site-brand { flex-basis:100% }
+  #app .site-links { gap:6px }
+  #app .account-menu { max-width:36vw }
+  #app .guest-links { flex-direction:column }
+  #app .catalog-header { gap:8px }
+  #app .catalog-header > div { width:100% }
+}

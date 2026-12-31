@@ -1,14 +1,12 @@
 <template>
-  <details v-if="store.Token" @toggle="toggle">
-    <summary>{{ isOwn ? '내 취향 분석' : '나와의 취향 유사도' }} <span aria-hidden="true">⌄</span></summary>
+  <component :is="isOwn ? 'div' : 'details'" v-if="store.Token" @toggle="toggle">
+    <summary v-if="!isOwn">나와의 취향 유사도 <span aria-hidden="true">⌄</span></summary>
     <div class="analysis">
       <p v-if="busy" role="status">취향을 살펴보고 있어요.</p>
       <button v-else-if="failed" @click="load">분석을 불러오지 못했어요. 다시 시도</button>
       <template v-else-if="data">
-        <div v-if="isOwn && data.genres.length" class="block">
-          <h3>좋아요를 많이 누른 장르</h3>
-          <p>여러 장르에 속한 영화는 각 장르에 한 번씩 세었어요.</p>
-          <div v-for="[name, count] in data.genres" :key="name" class="bar">
+        <div v-if="isOwn && data.genres.length" class="block" aria-label="좋아요가 많은 장르">
+          <div v-for="[name, count] in data.genres.slice(0,5)" :key="name" class="bar">
             <span>{{ name }}</span>
             <div><i :style="{ width: count / data.genres[0][1] * 100 + '%' }" /></div>
             <b>{{ count }}편</b>
@@ -23,7 +21,7 @@
           <p v-if="!data.matches.length">아직 비교할 수 있는 회원이 없어요.</p>
           <RouterLink v-for="person in data.matches" :key="person.id" class="person"
             :to="{ name: 'otherprofile', params: { userId: person.id } }">
-            <span><strong>{{ person.name }}</strong> 님</span> <b>{{ person.score }}점 ›</b>
+            <span><UserAvatar :user-id="person.id" /><strong>{{ person.name }}</strong> 님</span> <b>{{ person.score }}점 ›</b>
           </RouterLink>
         </template>
         <template v-else-if="data.score != null">
@@ -49,7 +47,7 @@
         <RouterLink v-if="isOwn" class="guide-link" :to="{ name: 'guide' }">내 추천이 만들어지는 과정 →</RouterLink>
       </template>
     </div>
-  </details>
+  </component>
 </template>
 
 <script setup>
@@ -59,13 +57,13 @@ import { useMovieStore } from '@/stores/counter';
 
 const props = defineProps({ userId: [String, Number], isOwn: Boolean, revision: Number });
 const store = useMovieStore();
-const data = ref(null), busy = ref(false), failed = ref(false), opened = ref(false);
+const data = ref(null), busy = ref(false), failed = ref(false), opened = ref(props.isOwn);
 let sequence = 0;
 function toggle(event) {
   opened.value = event.target.open;
   if (opened.value) load();
 }
-watch(() => props.revision, () => { if (opened.value) load(); });
+watch(() => props.revision, () => { if (opened.value && store.Token) load(); }, { immediate: true });
 async function load() {
   const id = ++sequence;
   busy.value = true;

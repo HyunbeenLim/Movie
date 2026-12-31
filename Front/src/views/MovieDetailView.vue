@@ -10,7 +10,8 @@
       <p v-else-if="!movie" role="alert">{{ movieError }}</p>
 
       <template v-else>
-        <section class="detail-hero" :aria-label="movie.title">
+        <section class="detail-hero" :class="{ plain: !movie.backdrop }" :aria-label="movie.title">
+          <img v-if="movie.backdrop" class="still" :src="'https://image.tmdb.org/t/p/w1280' + movie.backdrop" alt="" @error="$event.target.hidden=true">
           <img
             v-if="movie.poster"
             class="detail-poster"
@@ -23,6 +24,7 @@
 
             <div class="detail-meta">
               <span v-if="movie.released_date">{{ movie.released_date.replaceAll('-', '.') }} 개봉</span>
+              <span v-if="movie.running_time">{{ movie.running_time }}분</span>
               <span v-if="movie.avg_rating != null">평점 {{ ratingFormat.format(movie.avg_rating) }}</span>
               <span v-if="movie.language">{{ languageLabel(movie.language) }}</span>
             </div>
@@ -37,6 +39,7 @@
             <p v-if="movie.cast_names?.length" class="film-credit"><strong>출연</strong> {{ movie.cast_names.join(", ") }}</p>
             <p class="detail-overview">{{ movie.overview?.trim() || '아직 이 영화의 한국어 이야기가 도착하지 않았어요.' }}</p>
 
+            <div class="film-actions">
             <button
               v-if="movie.youtube_key"
               type="button"
@@ -48,9 +51,12 @@
             </button>
             <BookmarkButton :movie="movie" detail />
             <AddMovie v-if="store.isLogin" :key="movie.id" :movie-id="movie.id" />
+            </div>
+            <div class="film-votes">
+              <MovieStars :key="movie.id" :movie="movie" @changed="updateScore" />
+              <MovieRatingButtons :key="movie.id" class="detail-rating" :movie="movie" />
+            </div>
           </div>
-
-          <MovieRatingButtons :key="movie.id" class="detail-rating" :movie="movie" />
         </section>
 
         <iframe
@@ -62,7 +68,7 @@
           allowfullscreen
         ></iframe>
 
-        <MovieStars :key="movie.id" :movie="movie" @changed="updateScore" />
+
 
         <section class="review-section">
           <div class="section-heading">
@@ -85,7 +91,7 @@
                     ? { name: 'profile' }
                     : { name: 'otherprofile', params: { userId: review.user } }"
                 >
-                  {{ review.nickname || review.username }}
+                  <UserAvatar :user-id="review.user" />{{ review.nickname || review.username }}
                 </RouterLink>
                 <time>{{ review.created_at.slice(0,10).replaceAll('-', '.') }}</time>
                 <span v-if="review.rating != null" class="review-rating">★ {{ review.rating }} / 5</span>
@@ -410,9 +416,6 @@ time, .review-actions small { color:#b7c2d5; font-size:.82rem; }
 }
 
 .detail-rating {
-  position: absolute;
-  right: clamp(16px, 4vw, 32px);
-  bottom: 12px;
   text-align: right;
 }
 
@@ -531,5 +534,38 @@ time, .review-actions small { color:#b7c2d5; font-size:.82rem; }
   .detail-poster {
     width: min(55%, 160px);
   }
+}
+</style>
+<style scoped>
+#app .detail-hero {
+  --ink:#fff; --muted:#e6e6e6; --accent:#ffe4a1; --hover:#ffffff18; --line:#ffffff45;
+  isolation:isolate; background:#111214; color:white; border-radius:0;
+  margin-inline:calc(-1 * var(--gutter)); padding:clamp(24px,3vw,50px) var(--gutter);
+}
+.plain .detail-copy { max-width:800px }
+.still,.detail-hero::before { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2 }
+.detail-hero::before { content:""; z-index:-1; background:linear-gradient(90deg,#101013fa 10%,#101013e8 33%,#101013b8 65%,#10101320) }
+#app .detail-poster { width:min(23%,300px); border-radius:1px }
+.detail-copy { max-width: min(660px,52%); overflow-wrap:anywhere }
+.film-actions,.film-votes,.film-votes :deep(.stars-panel) { display:flex; align-items:center; flex-wrap:wrap; gap:12px }
+.film-actions { align-items:flex-start }
+.film-actions :deep(.save-detail) { margin:0 }
+.film-actions :deep(.picker) { margin:8px 0; max-width:100% }
+.film-actions :deep(.picker > summary) { color:white; font-weight:400 }
+#app .film-actions :deep(.detail-action) { color:white; border:1px solid #fffd; border-radius:3px; background:transparent }
+#app .film-actions :deep(.detail-action:hover) { color:#121212; background:white }
+.film-votes { margin-top:14px }
+.film-votes :deep(.stars-panel) { margin:0; padding:0; border:0 }
+.film-votes :deep(h2) { margin:0; font-size:1rem }
+.film-votes :deep(.stars) { font-size:30px }
+#app .film-votes :deep(.stars i) { color:#ffd56e }
+#app .film-votes :deep(.rating-buttons button) { color:white }
+#app .detail-rating { position:static; border-left:1px solid #fff6; padding-left:10px }
+#app .genre-list li { background:none; padding:0; font-size:.95rem }
+.review-header a { font-weight:700; text-decoration:none }
+@media(max-width:800px) {
+  .detail-copy { max-width:100% }
+  .detail-hero::before { background:#101013ce }
+  #app .detail-poster { width:min(38%,164px) }
 }
 </style>

@@ -3,20 +3,20 @@
     <div class="container catalog-inner">
       <header class="catalog-header">
         <div>
-          <h1>{{ isSearch ? '영화 검색' : '영화 둘러보기' }}</h1>
+          <h1>{{ isSearch ? '영화 검색' : '영화 둘러보기' }}</h1> <span v-if="!loading && !error">{{ total.toLocaleString() }}편</span>
           <p v-if="query">‘{{ query }}’ 검색 결과</p>
         </div>
         <label v-if="!isSearch" for="catalog-genre">
-          장르
+          <span class="visually-hidden">장르</span>
           <select id="catalog-genre" v-model="genre" class="form-select">
             <option value="">전체 장르</option>
             <option v-for="item in store.genres" :key="item.id" :value="item.id">{{ item.genre }}</option>
           </select>
         </label>
         <label v-if="store.isLogin" class="unrated">
-          <input type="checkbox" v-model="unrated"> 아직 평가하지 않은 영화만
+          <input type="checkbox" v-model="unrated"> 아직 평가 안 한 영화만
         </label>
-        <label>정렬
+        <label><span class="visually-hidden">정렬</span>
           <select v-model="sort" class="form-select">
             <option value="latest">최신순</option>
             <option value="rating">평점순</option>
@@ -40,9 +40,9 @@
       <MovieCards v-else :movies="movies" @rated="unrated && retry++" />
 
       <nav v-if="!loading && !error && totalPages > 1" class="pagination-bar" aria-label="영화 목록 페이지">
-        <button type="button" class="btn btn-outline-light" :disabled="page <= 1" @click="page--">이전</button>
+        <button type="button" class="btn btn-outline-light" :disabled="page <= 1" @click="page--" aria-label="이전 페이지">←</button>
         <span>{{ page }} / {{ totalPages }}</span>
-        <button type="button" class="btn btn-outline-light" :disabled="page >= totalPages" @click="page++">다음</button>
+        <button type="button" class="btn btn-outline-light" :disabled="page >= totalPages" @click="page++" aria-label="다음 페이지">→</button>
       </nav>
     </div>
   </main>
@@ -80,6 +80,7 @@ const page = computed({
   get: () => Math.max(1, parseInt(route.query.page, 10) || 1),
   set: value => navigate({ page: value }),
 });
+const total = ref(0);
 const totalPages = ref(1);
 const movies = ref([]);
 const loading = ref(false);
@@ -91,6 +92,7 @@ watch([isSearch, query, genre, sort, unrated, page, retry, () => store.Token], a
   onCleanup(() => controller.abort());
   movies.value = [];
   error.value = false;
+  total.value = 0;
   totalPages.value = 1;
   if (isSearch.value && !query.value) {
     loading.value = false;
@@ -108,6 +110,7 @@ watch([isSearch, query, genre, sort, unrated, page, retry, () => store.Token], a
     if (controller.signal.aborted) return;
     if (data.page !== page.value) navigate({ page: data.page }, true);
     movies.value = data.results;
+    total.value = data.total ?? data.results?.length ?? 0;
     totalPages.value = data.total_pages;
   } catch {
     if (!controller.signal.aborted) error.value = true;

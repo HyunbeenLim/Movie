@@ -1,6 +1,7 @@
 <template>
   <div class="container">
     <h2>프로필 정보 수정하기</h2>
+    <AvatarEditor />
     <form @submit.prevent="updateProfile">
       <div class="form-group">
         <label for="username">이름:</label>
@@ -33,6 +34,7 @@
 </template>
 
 <script setup>
+import AvatarEditor from "@/components/Profile/AvatarEditor.vue"
 import { useMovieStore } from '@/stores/counter';
 import { ref, onMounted } from 'vue';
 import axios from 'axios';

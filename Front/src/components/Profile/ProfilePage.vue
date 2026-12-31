@@ -2,23 +2,32 @@
   <main class="profile">
     <div class="container profile-inner">
       <header class="profile-header">
-        <div class="profile-monogram" aria-hidden="true">{{ nickname?.trim().slice(0, 1) || 'T' }}</div>
-        <h1>{{ nickname ? nickname + ' 님의 프로필' : '내 프로필' }}</h1>
-        <RouterLink v-if="isOwn" class="profile-action" :to="{ name: 'update' }">프로필 수정</RouterLink>
+        <UserAvatar :user-id="userId" />
+        <div class="identity">
+          <h1>{{ nickname ? nickname + ' 님의 프로필' : '내 프로필' }}</h1>
+          <ProfileSocial :user-id="userId" :collections="active === 'collections'" />
+        </div>
+        <RouterLink v-if="isOwn" class="profile-action" :to="{ name: 'update' }">프로필 수정 ↗</RouterLink>
       </header>
+      <div class="profile-body">
+      <aside>
+      <h2>{{ isOwn ? '내 취향 분석' : '취향 분석' }}</h2>
       <dl v-if="taste" class="taste">
         <div><dt>평가한 영화</dt><dd>{{ taste.rated }}편</dd></div>
         <div><dt>좋아요한 영화</dt><dd>{{ taste.liked }}편</dd></div>
         <div><dt>최애 장르</dt><dd>{{ taste.genre || '—' }}</dd></div>
       </dl>
 
-      <ProfileSocial :user-id="userId" />
-      <TastePanel :user-id="userId" :is-own="isOwn" :revision="taste?.rated" />
-      <details v-for="section in sections" :key="section.key" @toggle="openSection(section.key, $event)">
-        <summary>
-          <span>{{ section.title }}</span>
-          <span class="disclosure-chevron" aria-hidden="true"></span>
-        </summary>
+
+      <TastePanel v-if="tasteReady" :user-id="userId" :is-own="isOwn" :revision="taste?.rated" />
+      </aside>
+      <div class="shelf">
+        <nav class="shelf-tabs" aria-label="프로필 목록">
+          <button v-for="item in sections" :key="item.key" :aria-pressed="active===item.key" @click="choose(item.key)">{{ item.title }}</button>
+        </nav>
+        <div id="collection-shelf"></div>
+        <template v-for="section in sections" :key="section.key">
+          <template v-if="active === section.key && active !== 'collections'">
         <div class="profile-section">
           <p v-if="section.loading" role="status">불러오는 중이에요.</p>
           <div v-else-if="section.error" role="alert">
@@ -54,17 +63,20 @@
               class="profile-pagination"
               :aria-label="section.title + ' 페이지'"
             >
-              <button type="button" class="profile-action" :disabled="section.page === 1" @click="section.page--">
-                이전
+              <button type="button" class="profile-action" aria-label="이전 페이지" :disabled="section.page === 1" @click="section.page--">
+                ←
               </button>
               <span aria-live="polite">{{ section.page }} / {{ pageCount(section) }}</span>
-              <button type="button" class="profile-action" :disabled="section.page === pageCount(section)" @click="section.page++">
-                다음
+              <button type="button" class="profile-action" aria-label="다음 페이지" :disabled="section.page === pageCount(section)" @click="section.page++">
+                →
               </button>
             </nav>
           </template>
         </div>
-      </details>
+          </template>
+        </template>
+      </div>
+      </div>
     </div>
   </main>
 </template>
@@ -88,10 +100,12 @@ const props = defineProps({
 const store = useMovieStore();
 const marks = useBookmarks();
 const taste = ref(null);
+const tasteReady = ref(false);
 async function loadTaste() {
   try {
     taste.value = (await axios.get(store.API_URL + 'movies/taste/' + props.userId + '/')).data;
   } catch { taste.value = null; }
+  finally { tasteReady.value = true; }
 }
 loadTaste();
 watch(() => marks.revision, () => {
@@ -99,10 +113,11 @@ watch(() => marks.revision, () => {
 });
 const sections = reactive([
   { key: 'liked', pageSize: 10, title: '좋아요한 영화', empty: '아직 좋아요한 영화가 없어요.' },
-  { key: 'recommended', title: '나를 위한 영화 추천', empty: '지금 추천할 수 있는 영화가 없어요.' },
-  { key: 'saved', pageSize: 10, title: '보고 싶은 영화', empty: '포스터의 북마크를 눌러 보고 싶은 영화를 모아 보세요.' },
-  { key: 'reviews', pageSize: 5, title: props.isOwn ? '내가 쓴 리뷰' : '작성한 리뷰', empty: '아직 남긴 리뷰가 없어요.' },
-].filter(section => props.isOwn || ['liked', 'reviews'].includes(section.key)).map(section => ({ ...section, items: [], page: 1, open: false, loading: false, loaded: false, error: '' })));
+  { key: 'recommended', title: '추천 영화', empty: '지금 추천할 수 있는 영화가 없어요.' },
+  { key: 'saved', pageSize: 10, title: '보고 싶어요', empty: '포스터의 북마크를 눌러 보고 싶은 영화를 모아 보세요.' },
+  { key: 'collections', title: '컬렉션' },
+  { key: 'reviews', pageSize: 5, title: '한줄평', empty: '아직 남긴 리뷰가 없어요.' },
+].filter(section => props.isOwn || ['liked', 'reviews', 'collections'].includes(section.key)).map(section => ({ ...section, items: [], page: 1, open: false, loading: false, loaded: false, error: '' })));
 
 function pageCount(section) {
   return section.pageSize ? Math.max(1, Math.ceil(section.items.length / section.pageSize)) : 1;
@@ -145,11 +160,13 @@ async function loadSection(key) {
   }
 }
 
-function openSection(key, event) {
-  const section = sections.find(item => item.key === key);
-  section.open = event.currentTarget.open;
-  if (section.open) loadSection(key);
+const active = ref('liked')
+function choose(key) {
+  active.value = key
+  for (const item of sections) item.open = item.key === key
+  if (key !== 'collections') loadSection(key)
 }
+choose('liked')
 
 function updateLikedMovies(movie) {
   loadTaste();
@@ -184,18 +201,7 @@ watch(() => store.recommendationsIds, () => {
   gap: 16px;
   margin-bottom: 24px;
 }
-.profile-monogram {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 56px;
-  height: 56px;
-  border: 1px solid #788499;
-  border-radius: 50%;
-  color: #fff;
-  background: #414f66;
-  font-size: 1.5rem;
-}
+
 h1 {
   flex: 1 1 160px;
   margin: 0;
@@ -203,34 +209,6 @@ h1 {
   font-weight: 700;
   overflow-wrap: anywhere;
 }
-details {
-  margin-bottom: 12px;
-  border: 1px solid #4b5870;
-  border-radius: 14px;
-  background: #242e40;
-}
-summary {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 17px 20px;
-  list-style: none;
-  cursor: pointer;
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-summary::-webkit-details-marker { display: none; }
-summary:hover { color: #fff; }
-summary:focus-visible { outline: 2px solid #c6d3ea; outline-offset: -4px; border-radius: 14px; }
-.disclosure-chevron {
-  width: 8px;
-  height: 8px;
-  margin-left: auto;
-  border: solid #cfd9ea;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
-details[open] .disclosure-chevron { transform: rotate(225deg); }
 .profile-section { padding: 16px 20px 22px; border-top: 1px solid #46536a; }
 .profile-section p { color: #d1d7e4; }
 .profile-action {
@@ -256,4 +234,33 @@ details[open] .disclosure-chevron { transform: rotate(225deg); }
 .review-list a { color: inherit; font-weight: 700; text-underline-offset: 3px; }
 .review-list p { margin: 8px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .review-rating { margin-left: 12px; color: #f3d39b; }
+</style>
+
+<style scoped>
+.profile-header { padding-bottom:24px; border-bottom:1px solid var(--line) }
+.profile-header > .avatar { width:clamp(72px,8vw,120px); height:auto }
+.identity { flex:1 1 200px; min-width:0 }
+.identity :deep(.social-actions) { justify-content:flex-start; gap:16px; margin:8px 0 0 }
+.identity :deep(.social-btn) { border:0; color:var(--accent); padding:4px 0 }
+.profile-body { display:grid; grid-template-columns:26% minmax(0,1fr); gap:2.5vw }
+aside { padding-right:2.5vw; border-right:1px solid var(--line); min-width:0 }
+.taste { display:block; margin:24px 0 }
+.taste div { display:flex; justify-content:space-between; align-items:center; margin:8px 0 }
+.taste div + div { border:0 }
+.taste dt,.taste dd { font-size:1rem; margin:0 }
+aside :deep(.analysis) { padding:0 }
+aside :deep(.bar) { grid-template-columns:5em 1fr 3em; gap:6px }
+aside :deep(.bar i) { height:14px; border-radius:0; background:#638ba7 }
+aside :deep(.shared-posters) { grid-template-columns:repeat(2,minmax(0,1fr)) }
+aside :deep(.person) { align-items:center }
+aside :deep(.person .avatar) { width:26px; height:26px }
+.shelf-tabs { display:flex; flex-wrap:wrap; gap:4px clamp(12px,3vw,54px); border-bottom:1px solid var(--line) }
+.shelf-tabs button { background:none; border:0; border-bottom:3px solid transparent; padding:6px 2px 12px; color:inherit; font-size:1.05rem }
+.shelf-tabs button[aria-pressed=true] { font-weight:700; border-color:#638ba7 }
+.profile-section { padding:24px 0; border:0 }
+@media(max-width:900px) {
+  .profile-body { grid-template-columns:minmax(0,1fr); gap:22px }
+  aside { border:0; padding:0 }
+  .shelf-tabs button { font-size:.92rem }
+}
 </style>

@@ -1,11 +1,11 @@
 <template>
   <form class="search" role="search" @submit.prevent="submit" @focusout="leave">
-    <button type="submit" aria-label="검색">
+    <button type="submit" aria-label="검색" @mousedown.prevent>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/>
       </svg>
     </button>
-    <input v-model="query" role="combobox" aria-label="영화 제목, 감독, 배우 검색"
+    <input ref="field" v-model="query" role="combobox" aria-label="영화 제목, 감독, 배우 검색"
       placeholder="영화 제목, 감독, 배우 검색" autocomplete="off" aria-autocomplete="list"
       aria-controls="suggestions" :aria-expanded="open && rows.length > 0"
       :aria-activedescendant="open && active >= 0 ? 'movie-option-' + active : undefined"
@@ -29,6 +29,7 @@ import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
 import { useMovieStore } from '@/stores/counter';
 const route = useRoute(), router = useRouter(), store = useMovieStore();
+const field = ref(null)
 const query = ref(''), rows = ref([]), open = ref(false), active = ref(-1);
 function close() { open.value = false; active.value = -1; }
 function leave(event) {
@@ -43,6 +44,7 @@ function choose(row) {
   router.push({ name: 'moviedetail', params: { movieId: row.id } });
 }
 function submit() {
+  if (!query.value.trim()) return field.value.focus()
   if (open.value && rows.value[active.value]) return choose(rows.value[active.value]);
   const q = query.value.trim();
   close();

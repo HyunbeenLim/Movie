@@ -9,6 +9,7 @@ class Movie(models.Model):
     cast_names = models.JSONField(default=list, blank=True)
     title = models.CharField(max_length=255)
     poster = models.TextField()
+    backdrop = models.CharField(max_length=255, blank=True, default="")
     overview = models.TextField()
     released_date = models.DateField()
     running_time = models.IntegerField(blank=True, null=True)

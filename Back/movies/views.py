@@ -91,6 +91,7 @@ def index(request):
     return Response({
         "results": serialize_movie_list(request, page.object_list),
         "page": page.number,
+        "total": paginator.count,
         "total_pages": paginator.num_pages,
     })
 

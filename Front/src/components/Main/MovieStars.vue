@@ -1,6 +1,6 @@
 <template>
   <section v-if="store.isLogin" class="stars-panel">
-    <h2>이 영화는 어떠셨나요?</h2>
+    <h2>내 별점</h2>
     <div class="line">
       <div class="stars" role="group" aria-label="내 별점" @mouseleave="preview = null">
         <span v-for="n in 5" :key="n" aria-hidden="true">
@@ -12,7 +12,7 @@
             @blur="preview = null" @click="rate(n / 2)"></button>
         </div>
       </div>
-      <strong aria-live="polite">{{ display ? display.toFixed(1) + ' / 5' : '별을 눌러 평가해 주세요' }}</strong>
+      <strong aria-live="polite">{{ display ? display.toFixed(1) : '' }}</strong>
       <button v-if="movie.score" class="cancel" :disabled="busy" @click="rate(null)">평가 취소</button>
     </div>
     <small v-if="error" role="alert">별점을 저장하지 못했어요. 다시 시도해 주세요.</small>

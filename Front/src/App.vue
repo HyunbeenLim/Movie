@@ -14,9 +14,9 @@
       <MovieSearch />
       <div class="utilities">
         <button type="button" class="theme" :aria-label="light ? '다크 모드로 전환' : '라이트 모드로 전환'"
-          @click="applyTheme(!light)">{{ light ? '☾' : '☀' }}</button>
+          @click="applyTheme(!light)">{{ light ? '☀' : '☾' }}</button>
       <details v-if="store.isLogin" ref="accountMenu" class="account-menu account-details">
-        <summary>{{ store.userNickname ? `${store.userNickname}` : '내 계정' }}</summary>
+        <summary><UserAvatar :user-id="store.userId" />{{ store.userNickname ? `${store.userNickname} 님` : '내 계정' }}</summary>
         <div class="account-links">
           <RouterLink :to="{ name: 'profile' }" @click="closeAccountMenu">내 프로필</RouterLink>
           <button type="button" @click="closeAccountMenu(); store.logout()">로그아웃</button>

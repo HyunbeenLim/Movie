@@ -5,49 +5,21 @@
         <p>최신 개봉작을 불러오지 못했어요.</p>
         <button type="button" class="btn btn-outline-light" @click="loadFeatured">다시 시도</button>
       </div>
-      <h2 v-if="featuredMovie" class="featured-section-title">최신 개봉작</h2>
-      <section v-if="featuredMovie" class="featured" aria-label="최신작 소개">
-        <div class="featured-copy">
-          <h1>{{ featuredMovie.title }}</h1>
-          <p v-if="featuredMovie.released_date" class="featured-date">{{ featuredMovie.released_date.replaceAll('-', '.') }} 개봉</p>
-          <p class="featured-overview">
-            {{ featuredMovie.overview?.trim() || '아직 이 영화의 한국어 이야기가 도착하지 않았어요.' }}
-          </p>
-
-          <div class="d-flex flex-wrap gap-2">
-            <RouterLink
-              class="btn btn-light"
-              :to="{ name: 'moviedetail', params: { movieId: featuredMovie.id } }"
-            >
-              상세 보기
-            </RouterLink>
+      <section v-if="featuredMovie" class="premiere">
+        <header class="spread-title">
+          <h2>최신 개봉작</h2>
+          <div v-if="featuredMovies.length > 1" class="steps">
+            <button aria-label="이전 영화" @click="moveFeatured(-1)">←</button>
+            <span aria-live="polite">{{ String(featuredIndex+1).padStart(2,'0') }} / {{ String(featuredMovies.length).padStart(2,'0') }}</span>
+            <button aria-label="다음 영화" @click="moveFeatured(1)">→</button>
           </div>
-
-          <div v-if="featuredMovies.length > 1" class="featured-controls">
-            <button
-              type="button"
-              class="btn btn-outline-light"
-              aria-label="이전 영화"
-              @click="moveFeatured(-1)"
-            >‹</button>
-            <span aria-live="polite">
-              {{ featuredIndex + 1 }} / {{ featuredMovies.length }}
-            </span>
-            <button
-              type="button"
-              class="btn btn-outline-light"
-              aria-label="다음 영화"
-              @click="moveFeatured(1)"
-            >›</button>
-          </div>
-        </div>
-
-        <div v-if="featuredMovie.poster" class="feature-art">
-          <img
-            class="featured-poster"
-            :src="'https://image.tmdb.org/t/p/w500/' + featuredMovie.poster"
-            :alt="featuredMovie.title + ' 포스터'"
-          >
+        </header>
+        <div class="feature-art">
+          <RouterLink :to="{name:'moviedetail',params:{movieId:featuredMovie.id}}">
+            <img v-if="featuredMovie.poster" :src="'https://image.tmdb.org/t/p/w500/' + featuredMovie.poster" :alt="featuredMovie.title">
+            <div v-else class="missing">포스터 없음</div>
+            <div class="caption"><strong>{{ featuredMovie.title }}</strong><span>상세보기 ↗</span></div>
+          </RouterLink>
           <BookmarkButton :key="featuredMovie.id" :movie="featuredMovie" />
         </div>
       </section>
@@ -59,7 +31,7 @@
         />
 
         <div v-else class="taste-panel">
-          <h2>내 취향 추천</h2>
+          <h2>내 취향 추천</h2><RouterLink :to="{name:'guide'}" class="guide-link">어떻게 골랐나요? ↗</RouterLink>
 
           <template v-if="!store.isLogin">
             <p>로그인하고 영화를 평가하면 취향에 맞는 영화를 추천해 드려요.</p>
@@ -87,9 +59,6 @@
           <p v-else role="status">취향에 맞는 영화를 찾는 중이에요.</p>
         </div>
       </section>
-      <RouterLink class="guide-link" :to="{ name: 'guide' }">
-        이 영화들은 어떻게 골랐나요? <span aria-hidden="true">→</span>
-      </RouterLink>
     </main>
 
     <footer class="site-footer">
@@ -186,96 +155,22 @@ watch(() => store.Token, token => { if (token) store.getRecommendations(); }, { 
 </script>
 
 <style scoped>
-.home-background {
-  min-height: 100vh;
-  background: #2b3342;
-  color: #f5f5f7;
+.movie-home { display:grid; grid-template-columns:26% minmax(0,1fr); gap:1.4vw; padding-block:36px 48px; }
+.premiere { padding-right:1.4vw; border-right:1px solid var(--line); }
+.feature-art { position:relative; }
+.feature-art a { color:inherit; text-decoration:none }
+.feature-art img,.missing { width:100%; aspect-ratio: 2/3.55; object-fit:cover; background:var(--surface); }
+.caption,.steps { display:flex; align-items:center; justify-content:space-between; gap:6px }
+.caption { margin-top:14px; overflow-wrap:anywhere; font-size:1.15rem }
+.caption span,.steps { white-space:nowrap; font-size:.88rem; color:var(--muted) }
+.steps button { background:none; border:0; color:inherit; padding:5px; font-size:1.1rem }
+.taste-section { grid-column:-2/-1 }
+@media(max-width:991px) {
+ .movie-home { grid-template-columns:minmax(0,1fr); gap:24px }
+ .premiere { border:0; border-bottom:1px solid var(--line); padding:0 0 24px }
+ .feature-art { max-width:260px; margin:auto }
+ .feature-art img { aspect-ratio:2/3 }
 }
-
-.movie-home {
-  padding-block: 20px 36px;
-}
-
-.featured-section-title {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  margin: 0 0 14px;
-  color: #f3ecdf;
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-
-.featured-section-title::before,
-.featured-section-title::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: #657087;
-}
-
-.featured {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(140px, 15vw, 180px);
-  align-items: center;
-  gap: clamp(20px, 4vw, 56px);
-  padding: clamp(20px, 3vw, 32px);
-  border-radius: 16px;
-  background: linear-gradient(115deg, #182030, #26344a);
-  color: #fff;
-}
-
-.featured h1 {
-  margin: 0 0 8px;
-  font-size: clamp(2rem, 3.5vw, 3.25rem);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.featured-date {
-  color: #979da7;
-}
-.featured-overview,
-.taste-hint {
-  color: #d1d7e4;
-}
-
-.featured-date,
-.featured-overview {
-  margin-bottom: 12px;
-
-}
-
-.featured-overview {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
-.feature-art { position:relative;
-  grid-column: 2;
-  grid-row: 1;
-}
-.featured-poster {
-  width: 100%;
-  aspect-ratio: 2 / 3;
-  object-fit: cover;
-  border-radius: 10px;
-}
-
-.featured-controls {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 14px;
-}
-
-.taste-section {
-  margin-block: 26px;
-}
-
 .taste-panel {
   padding: 24px;
   border-radius: 16px;
@@ -340,16 +235,4 @@ watch(() => store.Token, token => { if (token) store.getRecommendations(); }, { 
   text-underline-offset: 4px;
 }
 
-@media (max-width: 575px) {
-  .featured {
-    grid-template-columns: minmax(0, 1fr) 86px;
-    align-items: start;
-    gap: 12px;
-    padding: 16px;
-  }
-
-  .featured h1 {
-    font-size: 1.55rem;
-  }
-}
 </style>
