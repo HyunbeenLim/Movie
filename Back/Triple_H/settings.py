@@ -158,13 +158,12 @@ AUTH_USER_MODEL = 'accounts.User'
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework.authentication.TokenAuthentication',
-        'rest_framework.authentication.BasicAuthentication',
-        'rest_framework.authentication.SessionAuthentication',
+        'accounts.authentication.SessionTokenAuthentication',
     ],
 }
 
 REST_AUTH = {
+    'SESSION_LOGIN': False,
     'USER_DETAILS_SERIALIZER': 'accounts.serializers.CustomUserDetailsSerializer',
     'ALLOW_EMAIL_CHANGE': True,
 }

@@ -12,7 +12,7 @@ py -3 -m venv .venv
 source .venv/Scripts/activate
 python -m pip install -r requirements.txt
 python manage.py migrate
-python manage.py loaddata accounts movies initial_stars
+python manage.py loaddata movies
 python manage.py train_movie_model
 python manage.py runserver
 ```
@@ -68,3 +68,14 @@ npm run dev
 | 사이트에서 좋아요를 누르거나 리뷰를 작성함 | 바로 DB에 저장돼서 별도 명령이 필요 없음 |
 | `Back/requirements.txt`가 바뀜 | 가상환경을 켠 상태로 `Back`에서 `python -m pip install -r requirements.txt` |
 | `Front/package.json`이나 `package-lock.json`이 바뀜 | `Front`에서 `npm install` |
+### 로그인과 테스트 DB 정리
+
+기본 로그인 정보는 탭 안에서만 유지되며 인증 요청이 2시간 없으면 만료됩니다. 로그인 상태 유지를 선택하면 로그인 시각부터 최대 14일간 유지됩니다. 탭을 닫아도 서버의 토큰은 만료 전까지 남을 수 있으므로 공용 기기에서는 로그아웃을 눌러 주세요.
+
+기존 로컬 테스트 DB를 정리할 때만 서버를 끄고 Back 폴더에서 실행하세요. 관리자 포함 모든 계정과 회원 활동이 삭제됩니다. 영화, 장르, TMDB 외부 리뷰는 유지되고 추천 모델은 다시 학습됩니다. 운영 DB에서는 실행하지 마세요.
+
+```bash
+python manage.py migrate
+python manage.py reset_test_users           # 미리보기
+python manage.py reset_test_users --confirm # 실제 삭제
+```

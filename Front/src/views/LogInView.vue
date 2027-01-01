@@ -28,7 +28,10 @@
           <div v-if="submitted && !password" class="invalid-feedback">비밀번호를 입력해주세요.</div>
         </div>
         <p v-if="serverError" class="text-danger" role="alert">{{ serverError }}</p>
-        <!-- Submit Button -->
+        <label class="remember">
+          <input type="checkbox" v-model="remember"> 로그인 상태 유지 (14일)
+        </label>
+        <p class="session-note">{{ remember ? '개인 기기에서만 사용해 주세요.' : '탭을 닫거나 2시간 동안 활동이 없으면 로그아웃돼요.' }}</p>
         <button type="submit" :disabled="pending" class="btn btn-dark btn-lg w-100">로그인</button>
       </form>
     </div>
@@ -44,6 +47,7 @@ const username = ref("");
 const password = ref("");
 const submitted = ref(false);
 
+const remember = ref(false);
 const pending = ref(false);
 const serverError = ref('');
 
@@ -59,6 +63,7 @@ const logIn = async () => {
   const payload = {
     username: username.value,
     password: password.value,
+    remember: remember.value,
   };
   pending.value = true;
   try {
@@ -74,6 +79,8 @@ const logIn = async () => {
 </script>
 
 <style scoped>
+.remember { display:flex; align-items:center; gap:8px; cursor:pointer }
+.session-note { font-size:.85rem; color:var(--muted); margin:8px 0 18px; word-break:keep-all }
 /* 전체 컨테이너 */
 .container {
   max-width: 80%; /* 화면 너비의 80% */

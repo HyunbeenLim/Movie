@@ -17,17 +17,36 @@ from dj_rest_auth.registration.views import RegisterView
 from rest_framework.response import Response
 from rest_framework import status
 
+from rest_framework import serializers
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.decorators import permission_classes
+from .authentication import issue
+
+
 class CustomLoginView(LoginView):
+    authentication_classes = []
+
+    def login(self):
+        self.user = self.serializer.validated_data["user"]
+        remember = serializers.BooleanField().run_validation(self.request.data.get("remember", False))
+        self.key, self.session = issue(self.user, remember)
+
     def get_response(self):
-        response = super().get_response()
-        response.data.update({
-            'user_id': self.user.id,
-            'user_name': self.user.username,
-            'user_email': self.user.email,
-            'nickname': self.user.nickname,
+        return Response({
+            "user_id": self.user.pk, "user_name": self.user.username,
+            "user_email": self.user.email, "nickname": self.user.nickname,
+            "key": self.key, "remember": self.session.remember,
+            "expires_at": self.session.expires_at,
         })
-        return response
-    
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def end_session(request):
+    request.auth.delete()
+    return Response(status=204)
+
+
 @api_view(['GET'])    
 def CustomUserView(request, user_id):
     User = get_user_model()
@@ -38,7 +57,6 @@ def CustomUserView(request, user_id):
 class CustomRegisterView(RegisterView):
     serializer_class = CustomUserSerializer
     def create(self, request, *args, **kwargs):
-        print('CustomRegisterView is called')
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()

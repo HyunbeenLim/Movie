@@ -17,11 +17,13 @@ Including another URLconf
 from django.contrib import admin
 from accounts.avatar import avatar
 from django.urls import path, include
-from accounts.views import CustomLoginView, CustomRegisterView, CustomUserView
+from accounts.views import end_session, CustomLoginView, CustomRegisterView, CustomUserView
 urlpatterns = [
     path('accounts/avatar/<int:pk>/', avatar),
     path('admin/', admin.site.urls),
     path('movies/', include('movies.urls')),
+    path('accounts/login/', CustomLoginView.as_view()),
+    path('accounts/logout/', end_session),
     path('accounts/', include('dj_rest_auth.urls')),
     path('dj-rest-auth/login/', CustomLoginView.as_view(), name='custom_login'),
     path('dj-rest-auth/<int:user_id>/', CustomUserView),

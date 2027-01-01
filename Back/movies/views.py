@@ -2,9 +2,8 @@ from .insights import search_movies, reasons
 from functools import lru_cache
 from .community import review_rows
 from rest_framework.response import Response
-from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework import status
-from rest_framework.authentication import TokenAuthentication, BasicAuthentication
 from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from .serializers import MovieListSerializer, MovieSerializer, GenreListSerializer, ReviewSerializer, ReviewWithMovieSerializer, UserGenrePreferenceSerializer
@@ -167,7 +166,6 @@ def reviews(request, movie_pk):
 
 
 @api_view(['POST'])
-@authentication_classes([TokenAuthentication, BasicAuthentication])
 def movie_like(request, movie_pk, preference):
     if request.method == 'POST':
         movie = get_object_or_404(catalog(), pk=movie_pk)

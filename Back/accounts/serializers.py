@@ -17,7 +17,6 @@ class CustomUserSerializer(serializers.ModelSerializer):
         }
     
     def create(self, validated_data):
-        print(validated_data)
         nickname = validated_data.pop('nickname', None)
         user = User.objects.create_user(**validated_data)
         if nickname:

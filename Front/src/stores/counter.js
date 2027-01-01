@@ -83,11 +83,7 @@ const createSignUp = async function ({ username, email, password1, nickname }) {
 
 const logIn = async function (payload) {
   const { data } = await axios.post(`${API_URL}dj-rest-auth/login/`, payload)
-  userId.value = data.user_id
-  userName.value = data.user_name
-  userEmail.value = data.user_email
-  userNickname.value = data.nickname
-  Token.value = data.key
+  startSession(data)
   await router.push({ name: 'home' })
 }
 
@@ -138,35 +134,98 @@ const updateUserInfo = async function(updatedInfo) {
   }
 }
 
-// 로그아웃
-const logout = function() {
-  axios({
-    method: 'post',
-    url: `${API_URL}accounts/logout/`,
-    headers: {
-      'Authorization': `Token ${Token.value}`,
-    },
+// Default sessions belong to this tab. Only explicit remembered logins persist.
+const sessionKey = 'tripleh:login:v2'
+const idleMs = 2 * 60 * 60 * 1000
+let session = null
+let timer
+function scheduleExpiry() {
+  clearTimeout(timer)
+  if (!session) return
+  const remaining = session.deadline - Date.now()
+  if (remaining <= 0) return clearSession()
+  timer = window.setTimeout(scheduleExpiry, remaining)
+}
+
+function startSession(data) {
+  if (data.remember) localStorage.setItem(sessionKey, JSON.stringify(data))
+  else localStorage.removeItem(sessionKey)
+  sessionStorage.removeItem(sessionKey)
+  restore(data)
+}
+
+function restore(data) {
+  session = { ...data, deadline: data.deadline ?? Date.parse(data.expires_at) }
+  if (!session.key || !(session.deadline > Date.now())) return clearSession()
+  if (!session.remember) sessionStorage.setItem(sessionKey, JSON.stringify(session))
+  userId.value = data.user_id
+  userName.value = data.user_name
+  userEmail.value = data.user_email
+  userNickname.value = data.nickname
+  Token.value = data.key
+  scheduleExpiry()
+}
+
+function clearSession() {
+  clearTimeout(timer)
+  const key = session?.remember ? localStorage : sessionStorage
+  if (session && JSON.parse(key.getItem(sessionKey) || 'null')?.key === session.key) {
+    key.removeItem(sessionKey)
+  }
+  session = null
+  dismissNotice()
+  Token.value = userId.value = userName.value = userEmail.value = userNickname.value = null
+  movies.value = []
+  likedMovies.value = []
+  reviews.value = []
+  userReviews.value = []
+  userData.value = null
+  recommendationReasons.value = {}
+  recommendationsIds.value = null
+  like_unlike_total.value = lastRecommendationCount.value = 0
+  recommendationVersion.value = null
+  if (router.currentRoute.value.name) router.replace({ name: 'home' })
+}
+
+async function logout() {
+  const token = Token.value
+  clearSession()
+  if (!token) return
+  try {
+    await axios.post(API_URL + 'accounts/logout/', {}, {headers: {Authorization: 'Token ' + token}})
+  } catch (error) {
+    if (error.response?.status !== 401) window.alert('이 기기에서 로그아웃했지만 서버에 연결하지 못했어요.')
+  }
+}
+
+function setupSession() {
+  localStorage.removeItem('movie')
+  const raw = sessionStorage.getItem(sessionKey) || localStorage.getItem(sessionKey)
+  if (raw) {
+    try { restore(JSON.parse(raw)) }
+    catch {
+      sessionStorage.removeItem(sessionKey)
+      localStorage.removeItem(sessionKey)
+    }
+  }
+  const current = config => session && config?.url?.startsWith(API_URL) &&
+    config.headers?.Authorization === 'Token ' + session.key
+  axios.interceptors.response.use(response => {
+    if (current(response.config) && !session.remember) {
+      session.deadline = Date.now() + idleMs
+      sessionStorage.setItem(sessionKey, JSON.stringify(session))
+      scheduleExpiry()
+    }
+    return response
+  }, error => {
+    if (error.response?.status === 401 && current(error.config)) clearSession()
+    return Promise.reject(error)
   })
-  .then(res => {
-    dismissNotice();
-    Token.value = null
-    userId.value = null
-    userName.value = null
-    userEmail.value = null
-    userNickname.value = null
-    likedMovies.value = []
-    movies.value = []; // 영화 목록 초기화
-    recommendationReasons.value = {};
-    recommendationsIds.value = null; // 협업 필터링 영화 목록 초기화
-    like_unlike_total.value = 0
-    lastRecommendationCount.value = 0;
-    recommendationVersion.value = null;
-    console.log('로그아웃 성공')
-    router.push({name: 'home'})
+  window.addEventListener('pageshow', scheduleExpiry)
+  window.addEventListener('storage', event => {
+    if (event.key === sessionKey && session?.remember && event.oldValue) clearSession()
   })
-  .catch(err => {
-    console.log('로그아웃 실패:', err)
-  })
+  if (Token.value) fetchUserInfo()
 }
 
 // 유저가 좋아요 누른 영화 정보 저장
@@ -446,7 +505,7 @@ const getRecommendations = async function (fromRating = false) {
 
   return { 
     recommendationReasons, recommendationNotice, dismissNotice,
-    API_URL, movies, getMovies, getMovieDetail, genres, 
+    setupSession, API_URL, movies, getMovies, getMovieDetail, genres, 
     getGenres, selectedGenreMovies, getGenreMovies, 
     createSignUp, logIn, isLogin, logout, Token, movieLike,
     likedMovies, reviews, fetchReviews, submitReview,
@@ -456,4 +515,4 @@ const getRecommendations = async function (fromRating = false) {
     getLikedGenreCount, topGenreId, getRecommendations, recommendationError, recommendationVersion,
     like_unlike_total, genreCountList, recommendationsIds, userNickname, lastRecommendationCount,
    }
-}, { persist: { pick: ["Token", "userId", "userName", "userEmail", "userNickname", "recommendationsIds", "recommendationReasons", "like_unlike_total", "lastRecommendationCount", "recommendationVersion"] } })
+})
